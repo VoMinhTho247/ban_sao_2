@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 from .cau_hinh import CauHinh
-from .lop_co_so import ThieuCotError
+from .lop_co_so import LoiDuLieu, ThieuCotError
 
 THU_TRONG_TUAN = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 CHI_SO = ("diem_imdb", "log_so_phieu")
@@ -99,12 +99,12 @@ def trung_vi_co_trong_so(gia_tri, trong_so) -> float:
         trung binh gia tri do voi gia tri ke tiep. NaN neu khong co gia tri.
 
     Ngoai le:
-        ValueError: khi hai day khac do dai.
+        LoiDuLieu: khi hai day khac do dai.
     """
     gia_tri = np.asarray(gia_tri, dtype=float)
     trong_so = np.asarray(trong_so, dtype=float)
     if len(gia_tri) != len(trong_so):
-        raise ValueError("gia_tri va trong_so phai cung do dai")
+        raise LoiDuLieu("gia_tri va trong_so phai cung do dai")
     giu = ~np.isnan(gia_tri) & (trong_so > 0)
     if not giu.any():
         return float("nan")
@@ -289,6 +289,11 @@ def tong_hop(df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
     Ngoai le:
         ThieuCotError: khi mot ten cot trong `theo` hoac cot diem_imdb, so_phieu khong co.
     """
+    if not isinstance(theo, list) or not theo:
+        raise LoiDuLieu("theo phai la danh sach ten cot, khong duoc rong")
+    for ten in theo:
+        if ten in df.columns and df[ten].map(lambda x: isinstance(x, list)).any():
+            raise LoiDuLieu(f"Khong nhom duoc theo cot chua danh sach: {ten}")
     _kiem_tra_cot(df, [*theo, "diem_imdb", "so_phieu"])
     cot = [*theo, "so_series", "diem_trung_vi", "diem_q1", "diem_q3", "so_phieu_trung_vi"]
     if df.empty:

@@ -2,7 +2,7 @@ import pandas as pd
 import pytest
 
 from khung_gio_tv.cau_hinh import CauHinh
-from khung_gio_tv.lop_co_so import ThieuCotError
+from khung_gio_tv.lop_co_so import LoiDuLieu, ThieuCotError
 from khung_gio_tv.phan_tich import (ChiSoVuotTroi, _them_khung_gio, loc_pham_vi, tao_cac_bang,
                                     tinh_phan_du_theo_the_loai, tong_hop, tra_loi_cau_hoi,
                                     trung_vi_co_trong_so)
@@ -48,7 +48,7 @@ def test_trung_vi_co_trong_so_tinh_tay():
 
 def test_trung_vi_co_trong_so_bien():
     assert pd.isna(trung_vi_co_trong_so([], []))
-    with pytest.raises(ValueError):
+    with pytest.raises(LoiDuLieu):
         trung_vi_co_trong_so([1, 2], [1])
 
 
@@ -146,3 +146,11 @@ def test_phan_du_theo_the_loai_nhom_nho_lui_ve_loai_mang():
     series = _series_mau(["Cable"] * 3, [["Drama"], ["Drama"], ["Comedy"]], [7.0, 9.0, 5.0])
     phan_du = tinh_phan_du_theo_the_loai(series, "diem_imdb", nguong_nhom_nho=2)
     assert list(phan_du) == pytest.approx([-1.0, 1.0, -2.0])
+
+
+def test_tong_hop_tham_so_theo_sai():
+    df = pd.DataFrame({"loai_mang": ["A"], "diem_imdb": [7.0], "so_phieu": [100],
+                       "cac_ngay_phat": [["Sunday"]]})
+    for theo in ([], "loai_mang", ["cac_ngay_phat"]):
+        with pytest.raises(LoiDuLieu):
+            tong_hop(df, theo)

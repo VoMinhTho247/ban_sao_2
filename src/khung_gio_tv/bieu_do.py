@@ -20,7 +20,6 @@ TEN_THU = dict(zip(THU_TRONG_TUAN, ("Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", 
 CUOI_TUAN = ("Saturday", "Sunday")
 # Bang mau Okabe-Ito, than thien voi nguoi mu mau
 MAU = ("#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9", "#D55E00", "#F0E442", "#999999")
-SO_THE_LOAI_HIEN_THI = 7
 
 
 def _ten_khung(thu: str, gio: int) -> str:
@@ -199,49 +198,3 @@ def ve_bieu_do(df: pd.DataFrame, thu_muc_ra, cau_hinh: CauHinh | None = None) ->
         ("h5_diem_va_so_phieu.png", lambda: _ve_diem_va_so_phieu(series, khung, top)),
     )
     return [_luu(ve(), thu_muc_ra, ten, cau_hinh.dpi) for ten, ve in cac_hinh]
-
-
-def ve_khao_sat(df: pd.DataFrame, thu_muc_ra, cau_hinh: CauHinh | None = None) -> Path:
-    """Ve bieu do phan tan khao sat: gio phat, the loai chinh va diem IMDb.
-
-    The loai chinh la the loai dau tien cua TVmaze, thieu thi lay cua IMDb.
-
-    Tham so:
-        df: bang da lam sach.
-        thu_muc_ra: thu muc ghi tep png.
-        cau_hinh: CauHinh; neu None thi doc cau_hinh.yaml mac dinh.
-
-    Tra ve:
-        Duong dan tep png.
-
-    Ngoai le:
-        LoiDuLieu: khi bang rong hoac khong con series nao sau khi loc.
-        ThieuCotError: khi bang thieu cot can thiet.
-    """
-    cau_hinh = cau_hinh or CauHinh.mac_dinh()
-    _kiem_tra_du_lieu(df, cau_hinh)
-    series = _chuan_bi(df, cau_hinh)[0]
-    the_loai = pd.Series(
-        [(_thanh_danh_sach(a) or _thanh_danh_sach(b) or ["Unknown"])[0]
-         for a, b in zip(series["the_loai_tvmaze"], series["the_loai_imdb"])], index=series.index)
-    pho_bien = the_loai.value_counts().index[:SO_THE_LOAI_HIEN_THI]
-    the_loai = the_loai.where(the_loai.isin(pho_bien), "Khác")
-    gio = series["gio_phat"].map(
-        lambda x: int(str(x).split(":")[0]) + int(str(x).split(":")[1]) / 60)
-    # Xe dich nhe theo truc x de cac diem cung gio bot de len nhau
-    xe_dich = np.random.default_rng(cau_hinh.seed).uniform(-0.3, 0.3, len(series))
-
-    hinh, truc = plt.subplots(figsize=(11, 6))
-    ten_nhom = list(pho_bien) + (["Khác"] if (the_loai == "Khác").any() else [])
-    for i, ten in enumerate(ten_nhom):
-        mat_na = the_loai == ten
-        truc.scatter(gio[mat_na] + xe_dich[mat_na.to_numpy()], series.loc[mat_na, "diem_imdb"],
-                     s=16, alpha=0.65, color=MAU[i % len(MAU)], label=ten)
-    truc.set_xlabel("Giờ phát sóng (giờ trong ngày)")
-    truc.set_ylabel("Điểm IMDb (thang 10)")
-    truc.set_title("Khảo sát: điểm IMDb theo giờ phát và thể loại chính")
-    truc.legend(title="Thể loại chính", loc="upper left", bbox_to_anchor=(1.01, 1))
-
-    thu_muc_ra = Path(thu_muc_ra)
-    thu_muc_ra.mkdir(parents=True, exist_ok=True)
-    return _luu(hinh, thu_muc_ra, "khao_sat_gio_the_loai.png", cau_hinh.dpi)
