@@ -39,6 +39,7 @@ def bang_ban() -> pd.DataFrame:
         "diem": ["8.1", "8.1", "", "7", "x"],
     })
 
+
 # ------------------------------------------------------------------ cac buoc
 def test_ep_kieu_doi_o_sai_thanh_thieu(bang_ban):
     ket_qua = BuocEpKieu(cot_so_nguyen=["nam"], cot_so_thuc=["diem"], gia_tri_ngam=NGAM) \
@@ -217,3 +218,36 @@ def test_dong_van_de_bang_rong_va_thieu_cot(bang_ban):
     assert all(v == [] for v in bo.dong_van_de(bang_ban.iloc[0:0]).values())
     with pytest.raises(ThieuCotError):
         bo.dong_van_de(bang_ban.drop(columns=["ma"]))
+
+
+# ------------------------------------------------------------------ chuan hoa thieu o moi cot
+def _bang_thieu_ngam() -> pd.DataFrame:
+    """4 dong: 3 o chuoi thieu ngam o cot ngoai bat buoc, 1 danh sach rong, 1 NaN that."""
+    return pd.DataFrame({"ma": [1, 2, 3, 4], "gio": ["21:00", "", "\\N", " "],
+                         "mang": ["ABC", None, "NBC", "CBS"],
+                         "ngay": [["Mon"], [], ["Tue"], []]})
+
+
+def test_xu_ly_thieu_moi_cot_doi_chuoi_ngam_thanh_nan_va_giu_danh_sach():
+    buoc = BuocXuLyThieu(["ma"], gia_tri_ngam=NGAM, chuan_hoa_thieu_moi_cot=True)
+    ket_qua = buoc.ap_dung(_bang_thieu_ngam())
+    assert ket_qua["gio"].isna().tolist() == [False, True, True, True]
+    assert ket_qua["ngay"].tolist() == [["Mon"], [], ["Tue"], []]   # danh sach rong giu nguyen
+    assert buoc.so_o_ngam_da_doi == {"gio": 3}
+
+
+def test_xu_ly_thieu_moi_cot_mac_dinh_tat():
+    ket_qua = BuocXuLyThieu(["ma"], gia_tri_ngam=NGAM).ap_dung(_bang_thieu_ngam())
+    assert ket_qua["gio"].tolist() == ["21:00", "", "\\N", " "]
+
+
+def test_thong_ke_gia_tri_thieu_dem_o_ngam_tinh_tay():
+    """Tinh tay: cot gio co 3 o chuoi thieu ngam (dong 2, 3, 4) nen gia_tri_thieu = 3."""
+    muc = {"gia_tri_thieu_ngam": ["", "\\N"],
+           "xu_ly_thieu": {"cot_bat_buoc": ["ma"], "chuan_hoa_thieu_moi_cot": True}}
+    bo = BoLamSach.tu_cau_hinh(SimpleNamespace(lam_sach=muc))
+    truoc = _bang_thieu_ngam()
+    ket_qua = ThongKeLamSach(bo).so_sanh(truoc, bo.ap_dung(truoc))
+    assert ket_qua["gia_tri_thieu"] == 3
+    assert ThongKeLamSach(bo).so_sanh(bo.ap_dung(truoc), bo.ap_dung(bo.ap_dung(truoc))) == {
+        "gia_tri_thieu": 0, "ban_ghi_trung": 0, "kieu_sai": 0, "danh_muc_chuan_hoa": 0}
