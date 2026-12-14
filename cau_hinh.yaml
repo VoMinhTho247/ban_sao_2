@@ -58,6 +58,7 @@ lam_sach:
   xu_ly_thieu:
     cot_bat_buoc: [ma_tvmaze, ten_tvmaze]
     cach_xu_ly: loai_bo
+    chuan_hoa_thieu_moi_cot: true
 
 bieu_do:
   dpi: 150                                    # de bai yeu cau tu 150 tro len
@@ -100,3 +101,4 @@ doi_ten_cot:
     tconst: ma_imdb
     averageRating: diem_imdb
     numVotes: so_phieu
+
