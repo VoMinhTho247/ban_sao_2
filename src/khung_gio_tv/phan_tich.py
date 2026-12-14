@@ -75,28 +75,6 @@ class ChiSoVuotTroi:
             return float((gia_tri[vi_tri] + gia_tri[vi_tri + 1]) / 2)
         return float(gia_tri[vi_tri])
 
-    def tinh_phan_du_dieu_chinh(self, df: pd.DataFrame, cot_gia_tri: str) -> pd.Series:
-        """Tinh chenh lech cua tung phim so voi trung vi nhom doi chieu cua no.
-
-        Mo ta: Voi moi phim, lay diem cua phim tru di trung vi cua nhom
-            (cung the loai, cung loai mang). Nhom qua nho thi dung moc chung.
-        Tham so:
-            df: bang du lieu da loc.
-            cot_gia_tri: ten cot can tinh, vd "diem_imdb".
-        Tra ve: Series cung chi muc voi df, la phan du cua tung dong.
-        Ngoai le: KeyError neu thieu cot (se doi sang ThieuCotError sau).
-        """
-        moc_chung = self.trung_vi(df[cot_gia_tri])
-        nhom = df.groupby(self.cot_doi_chieu)[cot_gia_tri]
-        trung_vi_nhom = nhom.transform(self.trung_vi)
-        so_phim_nhom = nhom.transform("count")
-
-        # Nhom qua it phim thi nhieu, dung moc chung thay the
-        chuan_ap_dung = np.where(
-            so_phim_nhom >= self.nguong_nhom_nho, trung_vi_nhom, moc_chung
-        )
-        return df[cot_gia_tri] - chuan_ap_dung
-
 
 # ---------------------------------------------------------------- ham tien ich
 def _kiem_tra_cot(df: pd.DataFrame, cac_cot) -> None:
