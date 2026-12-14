@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 from .cau_hinh import CauHinh
-from .lop_co_so import ThieuCotError
+from .lop_co_so import LoiDuLieu, ThieuCotError
 
 THU_TRONG_TUAN = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 CHI_SO = ("diem_imdb", "log_so_phieu")
@@ -99,12 +99,12 @@ def trung_vi_co_trong_so(gia_tri, trong_so) -> float:
         trung binh gia tri do voi gia tri ke tiep. NaN neu khong co gia tri.
 
     Ngoai le:
-        ValueError: khi hai day khac do dai.
+        LoiDuLieu: khi hai day khac do dai.
     """
     gia_tri = np.asarray(gia_tri, dtype=float)
     trong_so = np.asarray(trong_so, dtype=float)
     if len(gia_tri) != len(trong_so):
-        raise ValueError("gia_tri va trong_so phai cung do dai")
+        raise LoiDuLieu("gia_tri va trong_so phai cung do dai")
     giu = ~np.isnan(gia_tri) & (trong_so > 0)
     if not giu.any():
         return float("nan")

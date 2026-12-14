@@ -2,7 +2,7 @@ import pandas as pd
 import pytest
 
 from khung_gio_tv.cau_hinh import CauHinh
-from khung_gio_tv.lop_co_so import ThieuCotError
+from khung_gio_tv.lop_co_so import LoiDuLieu, ThieuCotError
 from khung_gio_tv.phan_tich import (ChiSoVuotTroi, _them_khung_gio, loc_pham_vi, tao_cac_bang,
                                     tinh_phan_du_theo_the_loai, tong_hop, tra_loi_cau_hoi,
                                     trung_vi_co_trong_so)
@@ -48,7 +48,7 @@ def test_trung_vi_co_trong_so_tinh_tay():
 
 def test_trung_vi_co_trong_so_bien():
     assert pd.isna(trung_vi_co_trong_so([], []))
-    with pytest.raises(ValueError):
+    with pytest.raises(LoiDuLieu):
         trung_vi_co_trong_so([1, 2], [1])
 
 
