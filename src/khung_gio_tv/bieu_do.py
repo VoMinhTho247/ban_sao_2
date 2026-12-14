@@ -12,7 +12,7 @@ import pandas as pd  # noqa: E402
 
 from .cau_hinh import CauHinh  # noqa: E402
 from .lop_co_so import LoiDuLieu  # noqa: E402
-from .phan_tich import (THU_TRONG_TUAN, _bang_khung, _chuan_bi,  # noqa: E402
+from .phan_tich import (THU_TRONG_TUAN, ChiSoVuotTroi, _chuan_bi,  # noqa: E402
                         _thanh_danh_sach, loc_pham_vi)
 
 TEN_THU = dict(zip(THU_TRONG_TUAN, ("Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6",
@@ -179,7 +179,7 @@ def ve_bieu_do(df: pd.DataFrame, thu_muc_ra, cau_hinh: CauHinh | None = None) ->
     cau_hinh = cau_hinh or CauHinh.mac_dinh()
     _kiem_tra_du_lieu(df, cau_hinh)
     series, khung, tham_so, _ = _chuan_bi(df, cau_hinh)
-    bang = _bang_khung(series, khung, tham_so)
+    bang = ChiSoVuotTroi(tham_so["nguong_nhom_nho"]).bang_khung(series, khung, tham_so)
     bang = bang[bang["chi_so"] == "diem_imdb"]
     toi_thieu = tham_so["so_show_toi_thieu"]
     if bang.empty:

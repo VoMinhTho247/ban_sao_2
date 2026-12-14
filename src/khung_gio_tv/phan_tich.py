@@ -109,6 +109,31 @@ class ChiSoVuotTroi:
             return float((gia_tri[vi_tri] + gia_tri[vi_tri + 1]) / 2)
         return float(gia_tri[vi_tri])
 
+    def bang_khung(self, series: pd.DataFrame, khung: pd.DataFrame,
+                   tham_so: dict) -> pd.DataFrame:
+        """Bang vuot troi tho / dieu chinh / ty le con lai cho tung khung va tung chi so."""
+        dong = []
+        for chi_so in CHI_SO:
+            moc_chung = ChiSoVuotTroi.trung_vi(series[chi_so])
+            phan_du = self.tinh_phan_du(series, chi_so)
+            khung_chi_so = khung.assign(phan_du=khung["ma_tvmaze"].map(phan_du))
+            for (thu, gio), nhom in khung_chi_so.groupby(["thu", "nhom_gio"]):
+                if len(nhom) < tham_so["so_show_toi_thieu"]:
+                    continue
+                tho = ChiSoVuotTroi.trung_vi(nhom[chi_so]) - moc_chung
+                dieu_chinh = ChiSoVuotTroi.trung_vi(nhom["phan_du"])
+                dong.append({"thu": thu, "nhom_gio": int(gio), "chi_so": chi_so,
+                            "so_series": int(len(nhom)), "moc_chung": moc_chung,
+                            "vuot_troi_tho": tho, "vuot_troi_dieu_chinh": dieu_chinh,
+                            "ty_le_con_lai_pct": dieu_chinh / tho * 100 if tho > 0 else np.nan})
+        cot = ["thu", "nhom_gio", "chi_so", "so_series", "moc_chung", "vuot_troi_tho",
+            "vuot_troi_dieu_chinh", "ty_le_con_lai_pct"]
+        bang = pd.DataFrame(dong, columns=cot)
+        bang["_thu"] = bang["thu"].map(THU_TRONG_TUAN.index)
+        return bang.sort_values(["chi_so", "_thu", "nhom_gio"]).drop(columns="_thu").reset_index(
+            drop=True)
+
+
 
 # ---------------------------------------------------------------- ham tien ich
 def _kiem_tra_cot(df: pd.DataFrame, cac_cot) -> None:
@@ -215,30 +240,6 @@ def _them_khung_gio(df: pd.DataFrame, do_rong: int) -> pd.DataFrame:
     return khung.drop_duplicates(["ma_tvmaze", "thu", "nhom_gio"]).reset_index(drop=True)
 
 
-def _bang_khung(series: pd.DataFrame, khung: pd.DataFrame, tham_so: dict) -> pd.DataFrame:
-    """Bang vuot troi tho / dieu chinh / ty le con lai cho tung khung va tung chi so."""
-    dong = []
-    for chi_so in CHI_SO:
-        moc_chung = ChiSoVuotTroi.trung_vi(series[chi_so])
-        phan_du = ChiSoVuotTroi(tham_so["nguong_nhom_nho"]).tinh_phan_du(series, chi_so)
-        khung_chi_so = khung.assign(phan_du=khung["ma_tvmaze"].map(phan_du))
-        for (thu, gio), nhom in khung_chi_so.groupby(["thu", "nhom_gio"]):
-            if len(nhom) < tham_so["so_show_toi_thieu"]:
-                continue
-            tho = ChiSoVuotTroi.trung_vi(nhom[chi_so]) - moc_chung
-            dieu_chinh = ChiSoVuotTroi.trung_vi(nhom["phan_du"])
-            dong.append({"thu": thu, "nhom_gio": int(gio), "chi_so": chi_so,
-                         "so_series": int(len(nhom)), "moc_chung": moc_chung,
-                         "vuot_troi_tho": tho, "vuot_troi_dieu_chinh": dieu_chinh,
-                         "ty_le_con_lai_pct": dieu_chinh / tho * 100 if tho > 0 else np.nan})
-    cot = ["thu", "nhom_gio", "chi_so", "so_series", "moc_chung", "vuot_troi_tho",
-           "vuot_troi_dieu_chinh", "ty_le_con_lai_pct"]
-    bang = pd.DataFrame(dong, columns=cot)
-    bang["_thu"] = bang["thu"].map(THU_TRONG_TUAN.index)
-    return bang.sort_values(["chi_so", "_thu", "nhom_gio"]).drop(columns="_thu").reset_index(
-        drop=True)
-
-
 def _chuan_bi(df: pd.DataFrame, cau_hinh: CauHinh | None):
     """Loc, them chi so va khung gio. Tra ve (series, khung, tham_so, nhat_ky_loc)."""
     cau_hinh = cau_hinh or CauHinh.mac_dinh()
@@ -310,7 +311,8 @@ def tao_cac_bang(df: pd.DataFrame, cau_hinh: CauHinh | None = None) -> dict[str,
         "thong_ke_theo_khung": tong_hop(khung, ["thu", "nhom_gio"]),
         "thong_ke_theo_loai_mang": tong_hop(series, ["loai_mang"]),
         "thong_ke_theo_the_loai": tong_hop(the_loai, ["the_loai"]),
-        "vuot_troi_theo_khung": _bang_khung(series, khung, tham_so),
+        "vuot_troi_theo_khung":
+            ChiSoVuotTroi(tham_so["nguong_nhom_nho"]).bang_khung(series, khung, tham_so),
         "loc_pham_vi": pd.DataFrame({"buoc": list(nhat_ky), "so_dong": list(nhat_ky.values())}),
     }
 
@@ -331,7 +333,7 @@ def tra_loi_cau_hoi(df: pd.DataFrame, cau_hinh: CauHinh | None = None) -> dict:
         ThieuCotError: khi bang thieu cot can thiet.
     """
     series, khung, tham_so, _ = _chuan_bi(df, cau_hinh)
-    bang = _bang_khung(series, khung, tham_so)
+    bang = ChiSoVuotTroi(tham_so["nguong_nhom_nho"]).bang_khung(series, khung, tham_so)
 
     def tot_nhat(chi_so: str) -> dict | None:
         phan = bang[bang["chi_so"] == chi_so]
