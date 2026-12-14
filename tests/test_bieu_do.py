@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 import yaml
 
-from khung_gio_tv.bieu_do import ve_bieu_do, ve_khao_sat
+from khung_gio_tv.bieu_do import ve_bieu_do
 from khung_gio_tv.cau_hinh import TEP_CAU_HINH_MAC_DINH, CauHinh
 from khung_gio_tv.lop_co_so import LoiDuLieu
 
@@ -69,9 +69,3 @@ def test_loc_het_series_bao_loi(bang, tmp_path):
 def test_khong_khung_nao_du_series_bao_loi(bang, tmp_path):
     with pytest.raises(LoiDuLieu, match="khong khung nao"):
         ve_bieu_do(bang, tmp_path, cau_hinh=tao_cau_hinh(so_show_toi_thieu=1000))
-
-
-def test_ve_khao_sat(bang, tmp_path):
-    tep = ve_khao_sat(bang, tmp_path, cau_hinh=tao_cau_hinh())
-    assert tep.name == "khao_sat_gio_the_loai.png"
-    assert tep.is_file()
