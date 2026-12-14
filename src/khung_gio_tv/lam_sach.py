@@ -43,6 +43,10 @@ def _mat_na_thieu(cot: pd.Series, gia_tri_ngam: tuple[str, ...]) -> pd.Series:
     """Mat na True o moi o thieu: NaN that hoac thieu ngam (chuoi rong, `\\N`, danh sach rong)."""
     return cot.isna() | cot.map(lambda x: _la_thieu_ngam(x, gia_tri_ngam)).astype(bool)
 
+def _mat_na_thieu_chuoi(cot: pd.Series, gia_tri_ngam: tuple[str, ...]) -> pd.Series:
+    """Mat na True o cac o la chuoi thieu ngam (vi du "" hoac `\\N`); khong tinh NaN, danh sach."""
+    return cot.map(lambda x: isinstance(x, str) and x.strip() in gia_tri_ngam).astype(bool)
+
 
 def _la_so(gia_tri: object) -> bool:
     """True neu gia_tri la so (int/float, khong tinh bool)."""
@@ -521,7 +525,8 @@ class BuocXuLyThieu(BuocLamSach):
     def __init__(self, cot_bat_buoc: list[str], cach_xu_ly: str = "loai_bo",
                  gia_tri_mac_dinh: dict[str, object] | None = None,
                  tu_dien_thay_the: dict[str, dict[object, object]] | None = None,
-                 gia_tri_ngam: tuple[str, ...] = ()) -> None:
+                 gia_tri_ngam: tuple[str, ...] = (),
+                 chuan_hoa_thieu_moi_cot: bool = False) -> None:
         """Khoi tao buoc xu ly thieu.
 
         Tham so:
@@ -530,7 +535,9 @@ class BuocXuLyThieu(BuocLamSach):
             gia_tri_mac_dinh: cot -> gia tri dien vao o thieu.
             tu_dien_thay_the: cot -> {gia_tri cu -> gia_tri moi}, ap dung truoc khi tim o thieu.
             gia_tri_ngam: cac chuoi duoc coi la thieu (vi du "\\N", "").
-
+            chuan_hoa_thieu_moi_cot: True thi doi cac chuoi thieu ngam o moi cot ngoai
+                cot_bat_buoc thanh NaN va dem chung vao thong ke gia_tri_thieu.
+        
         Ngoai le:
             LoiCauHinh: khi cot_bat_buoc rong, cach_xu_ly khong hop le, hoac thieu tham so can.
         """
@@ -550,6 +557,7 @@ class BuocXuLyThieu(BuocLamSach):
         self._gia_tri_mac_dinh = dict(gia_tri_mac_dinh or {})
         self._tu_dien_thay_the = {cot: dict(bang) for cot, bang in (tu_dien_thay_the or {}).items()}
         self._gia_tri_ngam = tuple(gia_tri_ngam)
+        self._chuan_hoa_thieu_moi_cot = bool(chuan_hoa_thieu_moi_cot)
         self._so_dong_da_bo = 0
         self._so_o_da_dien: dict[str, int] = {}
 
@@ -573,6 +581,11 @@ class BuocXuLyThieu(BuocLamSach):
         """Tra ve so o da dien hoac thay moi cot o lan ap_dung gan nhat."""
         return dict(self._so_o_da_dien)
 
+    @property
+    def so_o_ngam_da_doi(self) -> dict[str, int]:
+        """Tra ve so o thieu ngam da doi thanh NaN moi cot ngoai cot_bat_buoc (lan gan nhat)."""
+        return dict(self._so_o_ngam_da_doi)
+    
     def lay_tu_dien_thay_the(self, cot: str) -> dict[object, object] | None:
         """Lay tu dien thay the cua mot cot.
 
@@ -601,6 +614,7 @@ class BuocXuLyThieu(BuocLamSach):
         ket_qua = df.copy()
         self._so_dong_da_bo = 0
         self._so_o_da_dien = {}
+        self._so_o_ngam_da_doi = {}
         for cot in self._cot_bat_buoc:
             serie = ket_qua[cot]
             if self._cach_xu_ly == "tu_dien_thay_the" and cot in self._tu_dien_thay_the:
@@ -613,6 +627,11 @@ class BuocXuLyThieu(BuocLamSach):
                 self._so_o_da_dien[cot] = int(serie.isna().sum())
                 serie = serie.fillna(self._gia_tri_mac_dinh[cot])
             ket_qua[cot] = serie
+        for cot in self._cot_ngoai_bat_buoc(ket_qua):
+            ngam = _mat_na_thieu_chuoi(ket_qua[cot], self._gia_tri_ngam)
+            if ngam.any():
+                self._so_o_ngam_da_doi[cot] = int(ngam.sum())
+                ket_qua[cot] = ket_qua[cot].mask(ngam)
         if self._cach_xu_ly == "loai_bo":
             con_du = ket_qua[self._cot_bat_buoc].notna().all(axis=1)
             self._so_dong_da_bo = int((~con_du).sum())
@@ -632,8 +651,10 @@ class BuocXuLyThieu(BuocLamSach):
             ThieuCotError: khi mot cot bat buoc khong co trong df.
         """
         _kiem_tra_cot(df, self._cot_bat_buoc, "BuocXuLyThieu")
-        return int(sum(_mat_na_thieu(df[cot], self._gia_tri_ngam).sum()
-                       for cot in self._cot_bat_buoc))
+        so_o = sum(_mat_na_thieu(df[cot], self._gia_tri_ngam).sum() for cot in self._cot_bat_buoc)
+        so_o += sum(_mat_na_thieu_chuoi(df[cot], self._gia_tri_ngam).sum()
+                    for cot in self._cot_ngoai_bat_buoc(df))
+        return int(so_o)
 
     def dong_van_de(self, df: pd.DataFrame) -> list:
         """Liet ke nhan chi muc cac dong thieu it nhat mot cot bat buoc.
@@ -651,8 +672,16 @@ class BuocXuLyThieu(BuocLamSach):
         thieu = np.zeros(len(df), dtype=bool)
         for cot in self._cot_bat_buoc:
             thieu |= _mat_na_thieu(df[cot], self._gia_tri_ngam).to_numpy()
+        for cot in self._cot_ngoai_bat_buoc(df):
+            thieu |= _mat_na_thieu_chuoi(df[cot], self._gia_tri_ngam).to_numpy()
         return df.index[thieu].tolist()
 
+    def _cot_ngoai_bat_buoc(self, df: pd.DataFrame) -> list[str]:
+        """Cac cot ngoai cot_bat_buoc can chuan hoa thieu ngam (rong neu tuy chon tat)."""
+        if not self._chuan_hoa_thieu_moi_cot:
+            return []
+        return [cot for cot in df.columns if cot not in self._cot_bat_buoc]
+    
     def _cot_can_co(self) -> list[str]:
         """Moi cot ma buoc nay doc: bat buoc, co gia tri mac dinh, co tu dien."""
         return list(dict.fromkeys(
