@@ -18,18 +18,52 @@ THE_LOAI_KHONG_RO = "Unknown"
 class ChiSoVuotTroi:
     """Tinh muc vuot troi tho, vuot troi dieu chinh va ty le con lai."""
 
-    def __init__(self, cot_doi_chieu: list[str], nguong_nhom_nho: int = 5) -> None:
+    def __init__(self, nguong_nhom_nho: int) -> None:
         """Khoi tao bo tinh chi so.
 
-        Mo ta: Luu cac cot dung de lap nhom doi chieu va nguong nhom nho.
         Tham so:
-            cot_doi_chieu: danh sach cot lap nhom, vd ["the_loai_chinh", "loai_mang"].
-            nguong_nhom_nho: nhom co it phim hon nguong nay thi dung moc chung.
-        Tra ve: None.
-        Ngoai le: khong co.
+            nguong_nhom_nho: nhom it series hon nguong thi lui ve loai mang, roi moc chung.
+
+        Tra ve:
+            None.
+
+        Ngoai le:
+            Khong co.
         """
-        self.cot_doi_chieu = cot_doi_chieu
         self.nguong_nhom_nho = nguong_nhom_nho
+
+    def tinh_phan_du(self, series: pd.DataFrame, cot_gia_tri: str) -> pd.Series:
+        """Phan du cua tung series so voi trung vi nhom (the loai x loai mang), co trong so.
+
+        Tham so:
+            series: moi dong mot series (ma_tvmaze duy nhat), co cot the loai va loai_mang.
+            cot_gia_tri: cot can tinh.
+
+        Tra ve:
+            Series phan du, chi muc theo ma_tvmaze.
+
+        Ngoai le:
+            ThieuCotError: khi thieu cot can thiet.
+        """
+        _kiem_tra_cot(series, ["ma_tvmaze", "loai_mang", cot_gia_tri])
+        gia_tri = series.set_index("ma_tvmaze")[cot_gia_tri]
+        loai_mang = series.set_index("ma_tvmaze")["loai_mang"]
+        moc_chung = self.trung_vi(gia_tri)
+        trung_vi_mang = gia_tri.groupby(loai_mang).median()
+        theo_the_loai = _tach_the_loai(series)
+        theo_the_loai["gia_tri"] = theo_the_loai["ma_tvmaze"].map(gia_tri)
+        theo_the_loai["loai_mang"] = theo_the_loai["ma_tvmaze"].map(loai_mang)
+        chuan = {}
+        for khoa, nhom in theo_the_loai.groupby(["the_loai", "loai_mang"]):
+            if nhom["ma_tvmaze"].nunique() >= self.nguong_nhom_nho:
+                chuan[khoa] = self.trung_vi_co_trong_so(nhom["gia_tri"], nhom["trong_so"])
+            else:
+                chuan[khoa] = trung_vi_mang.get(khoa[1], moc_chung)
+        theo_the_loai["chuan"] = [chuan[(t, m)] for t, m in
+                                  zip(theo_the_loai["the_loai"], theo_the_loai["loai_mang"])]
+        theo_the_loai["chuan_nhan_trong_so"] = theo_the_loai["chuan"] * theo_the_loai["trong_so"]
+        chuan_series = theo_the_loai.groupby("ma_tvmaze")["chuan_nhan_trong_so"].sum()
+        return gia_tri - chuan_series.reindex(gia_tri.index)
 
     @staticmethod
     def trung_vi(mang: pd.Series) -> float:
@@ -172,42 +206,6 @@ def _them_chi_so(df: pd.DataFrame) -> pd.DataFrame:
     return ket_qua
 
 
-def tinh_phan_du_theo_the_loai(series: pd.DataFrame, cot_gia_tri: str,
-                               nguong_nhom_nho: int) -> pd.Series:
-    """Phan du cua tung series so voi trung vi nhom (the loai x loai mang), co trong so.
-
-    Tham so:
-        series: moi dong mot series (ma_tvmaze duy nhat), co cot the loai va loai_mang.
-        cot_gia_tri: cot can tinh.
-        nguong_nhom_nho: nhom it series hon nguong thi lui ve loai mang, roi moc chung.
-
-    Tra ve:
-        Series phan du, chi muc theo ma_tvmaze.
-
-    Ngoai le:
-        ThieuCotError: khi thieu cot can thiet.
-    """
-    _kiem_tra_cot(series, ["ma_tvmaze", "loai_mang", cot_gia_tri])
-    gia_tri = series.set_index("ma_tvmaze")[cot_gia_tri]
-    loai_mang = series.set_index("ma_tvmaze")["loai_mang"]
-    moc_chung = ChiSoVuotTroi.trung_vi(gia_tri)
-    trung_vi_mang = gia_tri.groupby(loai_mang).median()
-    theo_the_loai = _tach_the_loai(series)
-    theo_the_loai["gia_tri"] = theo_the_loai["ma_tvmaze"].map(gia_tri)
-    theo_the_loai["loai_mang"] = theo_the_loai["ma_tvmaze"].map(loai_mang)
-    chuan = {}
-    for khoa, nhom in theo_the_loai.groupby(["the_loai", "loai_mang"]):
-        if nhom["ma_tvmaze"].nunique() >= nguong_nhom_nho:
-            chuan[khoa] = ChiSoVuotTroi.trung_vi_co_trong_so(nhom["gia_tri"], nhom["trong_so"])
-        else:
-            chuan[khoa] = trung_vi_mang.get(khoa[1], moc_chung)
-    theo_the_loai["chuan"] = [chuan[(t, m)] for t, m in
-                              zip(theo_the_loai["the_loai"], theo_the_loai["loai_mang"])]
-    theo_the_loai["chuan_nhan_trong_so"] = theo_the_loai["chuan"] * theo_the_loai["trong_so"]
-    chuan_series = theo_the_loai.groupby("ma_tvmaze")["chuan_nhan_trong_so"].sum()
-    return gia_tri - chuan_series.reindex(gia_tri.index)
-
-
 def _them_khung_gio(df: pd.DataFrame, do_rong: int) -> pd.DataFrame:
     """Moi (series, thu, nhom_gio) mot dong; mot series chi tinh mot lan o moi khung."""
     gio = df["gio_phat"].map(lambda x: int(str(x).split(":")[0]))
@@ -222,7 +220,7 @@ def _bang_khung(series: pd.DataFrame, khung: pd.DataFrame, tham_so: dict) -> pd.
     dong = []
     for chi_so in CHI_SO:
         moc_chung = ChiSoVuotTroi.trung_vi(series[chi_so])
-        phan_du = tinh_phan_du_theo_the_loai(series, chi_so, tham_so["nguong_nhom_nho"])
+        phan_du = ChiSoVuotTroi(tham_so["nguong_nhom_nho"]).tinh_phan_du(series, chi_so)
         khung_chi_so = khung.assign(phan_du=khung["ma_tvmaze"].map(phan_du))
         for (thu, gio), nhom in khung_chi_so.groupby(["thu", "nhom_gio"]):
             if len(nhom) < tham_so["so_show_toi_thieu"]:
