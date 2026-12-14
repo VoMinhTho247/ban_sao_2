@@ -289,6 +289,11 @@ def tong_hop(df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
     Ngoai le:
         ThieuCotError: khi mot ten cot trong `theo` hoac cot diem_imdb, so_phieu khong co.
     """
+    if not isinstance(theo, list) or not theo:
+        raise LoiDuLieu("theo phai la danh sach ten cot, khong duoc rong")
+    for ten in theo:
+        if ten in df.columns and df[ten].map(lambda x: isinstance(x, list)).any():
+            raise LoiDuLieu(f"Khong nhom duoc theo cot chua danh sach: {ten}")
     _kiem_tra_cot(df, [*theo, "diem_imdb", "so_phieu"])
     cot = [*theo, "so_series", "diem_trung_vi", "diem_q1", "diem_q3", "so_phieu_trung_vi"]
     if df.empty:
