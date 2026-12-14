@@ -44,6 +44,37 @@ class ChiSoVuotTroi:
         sach = mang.dropna().to_numpy()
         return float(np.median(sach)) if len(sach) > 0 else float("nan")
 
+    @staticmethod
+    def trung_vi_co_trong_so(gia_tri, trong_so) -> float:
+        """Tinh trung vi co trong so.
+
+        Tham so:
+            gia_tri: day gia tri so.
+            trong_so: day trong so duong, cung do dai.
+
+        Tra ve:
+            Trung vi co trong so; neu tong trong so dung bang mot nua tai mot gia tri thi lay
+            trung binh gia tri do voi gia tri ke tiep. NaN neu khong co gia tri.
+
+        Ngoai le:
+            LoiDuLieu: khi hai day khac do dai.
+        """
+        gia_tri = np.asarray(gia_tri, dtype=float)
+        trong_so = np.asarray(trong_so, dtype=float)
+        if len(gia_tri) != len(trong_so):
+            raise LoiDuLieu("gia_tri va trong_so phai cung do dai")
+        giu = ~np.isnan(gia_tri) & (trong_so > 0)
+        if not giu.any():
+            return float("nan")
+        gia_tri, trong_so = gia_tri[giu], trong_so[giu]
+        thu_tu = np.argsort(gia_tri, kind="stable")
+        gia_tri, tich_luy = gia_tri[thu_tu], np.cumsum(trong_so[thu_tu])
+        nua = tich_luy[-1] / 2
+        vi_tri = int(np.argmax(tich_luy >= nua - 1e-12))
+        if np.isclose(tich_luy[vi_tri], nua) and vi_tri + 1 < len(gia_tri):
+            return float((gia_tri[vi_tri] + gia_tri[vi_tri + 1]) / 2)
+        return float(gia_tri[vi_tri])
+
     def tinh_phan_du_dieu_chinh(self, df: pd.DataFrame, cot_gia_tri: str) -> pd.Series:
         """Tinh chenh lech cua tung phim so voi trung vi nhom doi chieu cua no.
 
@@ -87,35 +118,6 @@ def _thanh_danh_sach(gia_tri: object) -> list[str]:
     return []
 
 
-def trung_vi_co_trong_so(gia_tri, trong_so) -> float:
-    """Tinh trung vi co trong so.
-
-    Tham so:
-        gia_tri: day gia tri so.
-        trong_so: day trong so duong, cung do dai.
-
-    Tra ve:
-        Trung vi co trong so; neu tong trong so dung bang mot nua tai mot gia tri thi lay
-        trung binh gia tri do voi gia tri ke tiep. NaN neu khong co gia tri.
-
-    Ngoai le:
-        LoiDuLieu: khi hai day khac do dai.
-    """
-    gia_tri = np.asarray(gia_tri, dtype=float)
-    trong_so = np.asarray(trong_so, dtype=float)
-    if len(gia_tri) != len(trong_so):
-        raise LoiDuLieu("gia_tri va trong_so phai cung do dai")
-    giu = ~np.isnan(gia_tri) & (trong_so > 0)
-    if not giu.any():
-        return float("nan")
-    gia_tri, trong_so = gia_tri[giu], trong_so[giu]
-    thu_tu = np.argsort(gia_tri, kind="stable")
-    gia_tri, tich_luy = gia_tri[thu_tu], np.cumsum(trong_so[thu_tu])
-    nua = tich_luy[-1] / 2
-    vi_tri = int(np.argmax(tich_luy >= nua - 1e-12))
-    if np.isclose(tich_luy[vi_tri], nua) and vi_tri + 1 < len(gia_tri):
-        return float((gia_tri[vi_tri] + gia_tri[vi_tri + 1]) / 2)
-    return float(gia_tri[vi_tri])
 
 
 class BoLocPhamVi:
@@ -218,7 +220,7 @@ def tinh_phan_du_theo_the_loai(series: pd.DataFrame, cot_gia_tri: str,
     chuan = {}
     for khoa, nhom in theo_the_loai.groupby(["the_loai", "loai_mang"]):
         if nhom["ma_tvmaze"].nunique() >= nguong_nhom_nho:
-            chuan[khoa] = trung_vi_co_trong_so(nhom["gia_tri"], nhom["trong_so"])
+            chuan[khoa] = ChiSoVuotTroi.trung_vi_co_trong_so(nhom["gia_tri"], nhom["trong_so"])
         else:
             chuan[khoa] = trung_vi_mang.get(khoa[1], moc_chung)
     theo_the_loai["chuan"] = [chuan[(t, m)] for t, m in

@@ -4,8 +4,7 @@ import pytest
 from khung_gio_tv.cau_hinh import CauHinh
 from khung_gio_tv.lop_co_so import LoiDuLieu, ThieuCotError
 from khung_gio_tv.phan_tich import (ChiSoVuotTroi, _them_khung_gio, loc_pham_vi, tao_cac_bang,
-                                    tinh_phan_du_theo_the_loai, tong_hop, tra_loi_cau_hoi,
-                                    trung_vi_co_trong_so)
+                                    tinh_phan_du_theo_the_loai, tong_hop, tra_loi_cau_hoi)
 
 
 def test_phan_du_dieu_chinh_tinh_tay():
@@ -42,14 +41,14 @@ def _tao_bang_mau() -> pd.DataFrame:
 
 
 def test_trung_vi_co_trong_so_tinh_tay():
-    assert trung_vi_co_trong_so([7, 8, 9], [1, 0.5, 0.5]) == pytest.approx(7.5)
-    assert trung_vi_co_trong_so([7, 8, 9], [0.5, 1 / 3, 1 / 3]) == pytest.approx(8.0)
+    assert ChiSoVuotTroi.trung_vi_co_trong_so([7, 8, 9], [1, 0.5, 0.5]) == pytest.approx(7.5)
+    assert ChiSoVuotTroi.trung_vi_co_trong_so([7, 8, 9], [0.5, 1 / 3, 1 / 3]) == pytest.approx(8.0)
 
 
 def test_trung_vi_co_trong_so_bien():
-    assert pd.isna(trung_vi_co_trong_so([], []))
+    assert pd.isna(ChiSoVuotTroi.trung_vi_co_trong_so([], []))
     with pytest.raises(LoiDuLieu):
-        trung_vi_co_trong_so([1, 2], [1])
+        ChiSoVuotTroi.trung_vi_co_trong_so([1, 2], [1])
 
 
 def test_loc_pham_vi_nhat_ky_tinh_tay():
