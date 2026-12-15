@@ -1,5 +1,6 @@
 """Ve bieu do cho cau hoi: khung ngay-gio nao co series scripted an khach nhat."""
 
+from abc import ABC, abstractmethod
 from pathlib import Path
 
 import matplotlib
@@ -45,35 +46,129 @@ def _kiem_tra_du_lieu(df: pd.DataFrame, cau_hinh: CauHinh) -> None:
         raise LoiDuLieu("Khong ve duoc bieu do: khong con series nao sau khi loc pham vi")
 
 
-def _ve_nhiet(bang: pd.DataFrame, khung: pd.DataFrame, toi_thieu: int):
-    """h1: heatmap vuot troi dieu chinh theo thu va nhom gio."""
-    cac_gio = sorted(bang["nhom_gio"].unique())  # bo cac gio khong khung nao du series
-    so_series = (khung.groupby(["thu", "nhom_gio"]).size().unstack()
-                 .reindex(index=THU_TRONG_TUAN, columns=cac_gio).fillna(0))
-    gia_tri = (bang.pivot(index="thu", columns="nhom_gio", values="vuot_troi_dieu_chinh")
-               .reindex(index=THU_TRONG_TUAN, columns=cac_gio).to_numpy(dtype=float))
-    bien = max(float(np.nanmax(np.abs(gia_tri))), 0.1)  # thang mau doi xung quanh 0
+class BieuDo(ABC):
+    """Mot bieu do: biet ten tep va cach ve."""
 
-    hinh, truc = plt.subplots(figsize=(max(8, 0.65 * len(cac_gio) + 3), 5))
-    bang_mau = plt.get_cmap("RdBu_r").with_extremes(bad="#CCCCCC")
-    anh = truc.imshow(np.ma.masked_invalid(gia_tri), cmap=bang_mau, vmin=-bien, vmax=bien,
-                      aspect="auto")
-    for i, thu in enumerate(THU_TRONG_TUAN):
-        for j, gio in enumerate(cac_gio):
-            n = int(so_series.loc[thu, gio])
-            if n:
-                dam = abs(gia_tri[i, j]) > 0.6 * bien  # NaN cho ket qua False
-                truc.text(j, i, str(n), ha="center", va="center", fontsize=8,
-                          color="white" if dam else "black")
-    truc.set_xticks(range(len(cac_gio)), [f"{g}h" for g in cac_gio])
-    truc.set_yticks(range(len(THU_TRONG_TUAN)), [TEN_THU[t] for t in THU_TRONG_TUAN])
-    truc.set_xlabel("Nhóm giờ phát sóng (giờ)")
-    truc.set_ylabel("Thứ trong tuần")
-    truc.set_title("Điểm IMDb vượt trội sau điều chỉnh theo khung\n"
-                   f"Số trong ô: số series; ô xám: dưới {toi_thieu} series; "
-                   "ẩn các giờ không khung nào đủ")
-    hinh.colorbar(anh, ax=truc, label="Vượt trội điều chỉnh (điểm IMDb)")
-    return hinh
+    @property
+    @abstractmethod
+    def ten_tep(self) -> str:
+        """Ten tep png cua bieu do.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi ten tep.
+
+        Ngoai le:
+            Khong co.
+        """
+
+    @abstractmethod
+    def ve(self) -> plt.Figure:
+        """Ve va tra ve hinh, chua luu.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Doi tuong Figure.
+
+        Ngoai le:
+            Khong co.
+        """
+
+    def __repr__(self) -> str:
+        """Mo ta ngan cua doi tuong.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Ten lop va ten tep.
+
+        Ngoai le:
+            Khong co.
+        """
+        return f"{type(self).__name__}({self.ten_tep!r})"
+
+
+class BieuDoNhiet(BieuDo):
+    """h1: heatmap vuot troi dieu chinh theo thu va nhom gio."""
+
+    def __init__(self, bang: pd.DataFrame, khung: pd.DataFrame, toi_thieu: int) -> None:
+        """Nhan du lieu can ve.
+
+        Tham so:
+            bang: bang vuot troi theo khung cua diem IMDb.
+            khung: moi dong la mot (series, thu, nhom_gio).
+            toi_thieu: so series toi thieu cua mot khung.
+
+        Tra ve:
+            None.
+
+        Ngoai le:
+            Khong co.
+        """
+        self._bang = bang
+        self._khung = khung
+        self._toi_thieu = toi_thieu
+
+    @property
+    def ten_tep(self) -> str:
+        """Ten tep png cua heatmap.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi ten tep.
+
+        Ngoai le:
+            Khong co.
+        """
+        return "h1_nhiet_khung_gio.png"
+
+    def ve(self) -> plt.Figure:
+        """Ve heatmap, o mau la vuot troi, so trong o la so series.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Doi tuong Figure.
+
+        Ngoai le:
+            Khong co.
+        """
+        cac_gio = sorted(self._bang["nhom_gio"].unique())  # bo cac gio khong khung nao du series
+        so_series = (self._khung.groupby(["thu", "nhom_gio"]).size().unstack()
+                     .reindex(index=THU_TRONG_TUAN, columns=cac_gio).fillna(0))
+        gia_tri = (self._bang.pivot(index="thu", columns="nhom_gio",
+                                    values="vuot_troi_dieu_chinh")
+                   .reindex(index=THU_TRONG_TUAN, columns=cac_gio).to_numpy(dtype=float))
+        bien = max(float(np.nanmax(np.abs(gia_tri))), 0.1)  # thang mau doi xung quanh 0
+
+        hinh, truc = plt.subplots(figsize=(max(8, 0.65 * len(cac_gio) + 3), 5))
+        bang_mau = plt.get_cmap("RdBu_r").with_extremes(bad="#CCCCCC")
+        anh = truc.imshow(np.ma.masked_invalid(gia_tri), cmap=bang_mau, vmin=-bien, vmax=bien,
+                          aspect="auto")
+        for i, thu in enumerate(THU_TRONG_TUAN):
+            for j, gio in enumerate(cac_gio):
+                n = int(so_series.loc[thu, gio])
+                if n:
+                    dam = abs(gia_tri[i, j]) > 0.6 * bien  # NaN cho ket qua False
+                    truc.text(j, i, str(n), ha="center", va="center", fontsize=8,
+                              color="white" if dam else "black")
+        truc.set_xticks(range(len(cac_gio)), [f"{g}h" for g in cac_gio])
+        truc.set_yticks(range(len(THU_TRONG_TUAN)), [TEN_THU[t] for t in THU_TRONG_TUAN])
+        truc.set_xlabel("Nhóm giờ phát sóng (giờ)")
+        truc.set_ylabel("Thứ trong tuần")
+        truc.set_title("Điểm IMDb vượt trội sau điều chỉnh theo khung\n"
+                       f"Số trong ô: số series; ô xám: dưới {self._toi_thieu} series; "
+                       "ẩn các giờ không khung nào đủ")
+        hinh.colorbar(anh, ax=truc, label="Vượt trội điều chỉnh (điểm IMDb)")
+        return hinh
 
 
 def _ve_tho_va_dieu_chinh(top: pd.DataFrame):
@@ -190,8 +285,9 @@ def ve_bieu_do(df: pd.DataFrame, thu_muc_ra, cau_hinh: CauHinh | None = None) ->
 
     thu_muc_ra = Path(thu_muc_ra)
     thu_muc_ra.mkdir(parents=True, exist_ok=True)
+    h1 = BieuDoNhiet(bang, khung, toi_thieu)
     cac_hinh = (
-        ("h1_nhiet_khung_gio.png", lambda: _ve_nhiet(bang, khung, toi_thieu)),
+        (h1.ten_tep, h1.ve),
         ("h2_tho_va_dieu_chinh.png", lambda: _ve_tho_va_dieu_chinh(top)),
         ("h3_co_cau_mang.png", lambda: _ve_co_cau_mang(top, khung)),
         ("h4_diem_theo_gio.png", lambda: _ve_diem_theo_gio(khung, toi_thieu)),
