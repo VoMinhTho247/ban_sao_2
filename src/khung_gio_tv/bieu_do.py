@@ -439,13 +439,110 @@ class BieuDoDiemVaSoPhieu(BieuDo):
         return hinh
 
 
-def ve_bieu_do(df: pd.DataFrame, thu_muc_ra, cau_hinh: CauHinh | None = None) -> list[Path]:
+class BoVeBieuDo:
+    """Chuan bi du lieu, tao 5 bieu do va luu ra thu muc."""
+
+    def __init__(self, cau_hinh: CauHinh) -> None:
+        """Khoi tao voi cau hinh, chua co bieu do nao.
+
+        Tham so:
+            cau_hinh: doi tuong CauHinh chua nguong phan tich va thong so ve.
+
+        Tra ve:
+            None.
+
+        Ngoai le:
+            Khong co.
+        """
+        self._cau_hinh = cau_hinh
+        self._cac_bieu_do: list[BieuDo] = []
+
+    def __len__(self) -> int:
+        """So bieu do dang chua.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            So luong bieu do.
+
+        Ngoai le:
+            Khong co.
+        """
+        return len(self._cac_bieu_do)
+
+    def __repr__(self) -> str:
+        """Mo ta ngan cua doi tuong.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi mo ta.
+
+        Ngoai le:
+            Khong co.
+        """
+        return f"BoVeBieuDo(so_bieu_do={len(self)})"
+
+    def _tao_bieu_do(self, df: pd.DataFrame) -> list[BieuDo]:
+        """Tinh bang vuot troi va tao cac doi tuong bieu do.
+
+        Tham so:
+            df: bang da lam sach.
+
+        Tra ve:
+            Danh sach 5 bieu do.
+
+        Ngoai le:
+            LoiDuLieu: khi bang rong hoac khong khung nao du so series.
+            ThieuCotError: khi bang thieu cot can thiet.
+        """
+        _kiem_tra_du_lieu(df, self._cau_hinh)
+        series, khung, tham_so, _ = _chuan_bi(df, self._cau_hinh)
+        bang = ChiSoVuotTroi(tham_so["nguong_nhom_nho"]).bang_khung(series, khung, tham_so)
+        bang = bang[bang["chi_so"] == "diem_imdb"]
+        toi_thieu = tham_so["so_show_toi_thieu"]
+        if bang.empty:
+            raise LoiDuLieu(f"Khong ve duoc bieu do: khong khung nao co tu {toi_thieu} series")
+        top = bang.sort_values(["vuot_troi_dieu_chinh", "so_series"], ascending=False).head(
+            self._cau_hinh.so_khung_hien_thi)
+        top = top.assign(ten=[_ten_khung(t, g) for t, g in zip(top["thu"], top["nhom_gio"])])
+        return [
+            BieuDoNhiet(bang, khung, toi_thieu),
+            BieuDoThoVaDieuChinh(top),
+            BieuDoCoCauMang(top, khung),
+            BieuDoDiemTheoGio(khung, toi_thieu),
+            BieuDoDiemVaSoPhieu(series, khung, top),
+        ]
+
+    def ve_tat_ca(self, df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
+        """Ve va luu tat ca bieu do.
+
+        Tham so:
+            df: bang da lam sach.
+            thu_muc_ra: thu muc ghi cac tep png.
+
+        Tra ve:
+            Danh sach duong dan cac tep png.
+
+        Ngoai le:
+            LoiDuLieu: khi bang rong hoac khong khung nao du so series.
+            ThieuCotError: khi bang thieu cot can thiet.
+        """
+        self._cac_bieu_do = self._tao_bieu_do(df)
+        thu_muc_ra = Path(thu_muc_ra)
+        thu_muc_ra.mkdir(parents=True, exist_ok=True)
+        return [_luu(bieu_do.ve(), thu_muc_ra, bieu_do.ten_tep, self._cau_hinh.dpi)
+                for bieu_do in self._cac_bieu_do]
+
+
+def ve_bieu_do(df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
     """Ve 5 bieu do phuc vu cau hoi phan tich.
 
     Tham so:
         df: bang da lam sach.
         thu_muc_ra: thu muc ghi cac tep png.
-        cau_hinh: CauHinh; neu None thi doc cau_hinh.yaml mac dinh.
 
     Tra ve:
         Danh sach duong dan 5 tep png.
@@ -454,30 +551,4 @@ def ve_bieu_do(df: pd.DataFrame, thu_muc_ra, cau_hinh: CauHinh | None = None) ->
         LoiDuLieu: khi bang rong hoac khong khung nao du so series.
         ThieuCotError: khi bang thieu cot can thiet.
     """
-    cau_hinh = cau_hinh or CauHinh.mac_dinh()
-    _kiem_tra_du_lieu(df, cau_hinh)
-    series, khung, tham_so, _ = _chuan_bi(df, cau_hinh)
-    bang = ChiSoVuotTroi(tham_so["nguong_nhom_nho"]).bang_khung(series, khung, tham_so)
-    bang = bang[bang["chi_so"] == "diem_imdb"]
-    toi_thieu = tham_so["so_show_toi_thieu"]
-    if bang.empty:
-        raise LoiDuLieu(f"Khong ve duoc bieu do: khong khung nao co tu {toi_thieu} series")
-    top = bang.sort_values(["vuot_troi_dieu_chinh", "so_series"], ascending=False).head(
-        cau_hinh.so_khung_hien_thi)
-    top = top.assign(ten=[_ten_khung(t, g) for t, g in zip(top["thu"], top["nhom_gio"])])
-
-    thu_muc_ra = Path(thu_muc_ra)
-    thu_muc_ra.mkdir(parents=True, exist_ok=True)
-    h1 = BieuDoNhiet(bang, khung, toi_thieu)
-    h2 = BieuDoThoVaDieuChinh(top)
-    h3 = BieuDoCoCauMang(top, khung)
-    h4 = BieuDoDiemTheoGio(khung, toi_thieu)
-    h5 = BieuDoDiemVaSoPhieu(series, khung, top)
-    cac_hinh = (
-        (h1.ten_tep, h1.ve),
-        (h2.ten_tep, h2.ve),
-        (h3.ten_tep, h3.ve),
-        (h4.ten_tep, h4.ve),
-        (h5.ten_tep, h5.ve),
-    )
-    return [_luu(ve(), thu_muc_ra, ten, cau_hinh.dpi) for ten, ve in cac_hinh]
+    return BoVeBieuDo(CauHinh.mac_dinh()).ve_tat_ca(df, thu_muc_ra)
