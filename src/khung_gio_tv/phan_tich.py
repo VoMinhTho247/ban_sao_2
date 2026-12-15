@@ -253,6 +253,88 @@ def _chuan_bi(df: pd.DataFrame, cau_hinh: CauHinh | None):
     return da_loc, khung, tham_so, nhat_ky
 
 
+class BoTongHop:
+    """Thong ke mo ta diem va so phieu theo cac cot nhom."""
+
+    def __init__(self, theo: list[str]) -> None:
+        """Khoi tao bo tong hop.
+
+        Tham so:
+            theo: danh sach ten cot dung de nhom.
+
+        Tra ve:
+            None.
+
+        Ngoai le:
+            LoiDuLieu: khi theo khong phai danh sach hoac rong.
+        """
+        if not isinstance(theo, list) or not theo:
+            raise LoiDuLieu("theo phai la danh sach ten cot, khong duoc rong")
+        self._theo = list(theo)
+
+    @property
+    def theo(self) -> list[str]:
+        """Danh sach cot nhom.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Ban sao danh sach ten cot.
+
+        Ngoai le:
+            Khong co.
+        """
+        return list(self._theo)
+
+    def __repr__(self) -> str:
+        """Mo ta ngan cua doi tuong.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi mo ta.
+
+        Ngoai le:
+            Khong co.
+        """
+        return f"BoTongHop(theo={self.theo})"
+
+    def tinh(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Tinh so series, trung vi, Q1, Q3 cua diem va trung vi so phieu theo nhom.
+
+        Tham so:
+            df: bang du lieu da lam sach.
+
+        Tra ve:
+            Bang moi, moi dong la mot nhom.
+
+        Ngoai le:
+            ThieuCotError: khi thieu cot can thiet.
+            LoiDuLieu: khi cot nhom chua danh sach.
+        """
+        for ten in self.theo:
+            if ten in df.columns and df[ten].map(lambda x: isinstance(x, list)).any():
+                raise LoiDuLieu(f"Khong nhom duoc theo cot chua danh sach: {ten}")
+        _kiem_tra_cot(df, [*self.theo, "diem_imdb", "so_phieu"])
+        cot = [*self.theo, "so_series", "diem_trung_vi", "diem_q1", "diem_q3",
+               "so_phieu_trung_vi"]
+        if df.empty:
+            return pd.DataFrame(columns=cot)
+        df = df.assign(diem_imdb=pd.to_numeric(df["diem_imdb"], errors="coerce"),
+                       so_phieu=pd.to_numeric(df["so_phieu"], errors="coerce"))
+        nhom = df.groupby(self.theo, dropna=False)
+        ket_qua = pd.DataFrame({
+            "so_series": nhom.size(),
+            "diem_trung_vi": nhom["diem_imdb"].median(),
+            "diem_q1": nhom["diem_imdb"].quantile(0.25),
+            "diem_q3": nhom["diem_imdb"].quantile(0.75),
+            "so_phieu_trung_vi": nhom["so_phieu"].median(),
+        })
+        return ket_qua.reset_index()[cot]
+
+
 # ---------------------------------------------------------------- ham cong khai
 def tong_hop(df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
     """Tong hop so lieu theo cac cot duoc chi dinh.
@@ -267,27 +349,9 @@ def tong_hop(df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
 
     Ngoai le:
         ThieuCotError: khi mot ten cot trong `theo` hoac cot diem_imdb, so_phieu khong co.
+        LoiDuLieu: khi `theo` khong hop le.
     """
-    if not isinstance(theo, list) or not theo:
-        raise LoiDuLieu("theo phai la danh sach ten cot, khong duoc rong")
-    for ten in theo:
-        if ten in df.columns and df[ten].map(lambda x: isinstance(x, list)).any():
-            raise LoiDuLieu(f"Khong nhom duoc theo cot chua danh sach: {ten}")
-    _kiem_tra_cot(df, [*theo, "diem_imdb", "so_phieu"])
-    cot = [*theo, "so_series", "diem_trung_vi", "diem_q1", "diem_q3", "so_phieu_trung_vi"]
-    if df.empty:
-        return pd.DataFrame(columns=cot)
-    df = df.assign(diem_imdb=pd.to_numeric(df["diem_imdb"], errors="coerce"),
-                   so_phieu=pd.to_numeric(df["so_phieu"], errors="coerce"))
-    nhom = df.groupby(theo, dropna=False)
-    ket_qua = pd.DataFrame({
-        "so_series": nhom.size(),
-        "diem_trung_vi": nhom["diem_imdb"].median(),
-        "diem_q1": nhom["diem_imdb"].quantile(0.25),
-        "diem_q3": nhom["diem_imdb"].quantile(0.75),
-        "so_phieu_trung_vi": nhom["so_phieu"].median(),
-    })
-    return ket_qua.reset_index()[cot]
+    return BoTongHop(theo).tinh(df)
 
 
 def tao_cac_bang(df: pd.DataFrame, cau_hinh: CauHinh | None = None) -> dict[str, pd.DataFrame]:
