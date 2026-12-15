@@ -1,6 +1,8 @@
 """Phan tich khung ngay-gio phat song: tinh muc vuot troi cua diem so."""
 
 import json
+import logging
+
 
 import numpy as np
 import pandas as pd
@@ -156,6 +158,8 @@ def _thanh_danh_sach(gia_tri: object) -> list[str]:
 
 
 
+NHAT_KY = logging.getLogger("chay.phan_tich")
+
 
 class BoLocPhamVi:
     """Loc cac series thuoc pham vi phan tich theo cau_hinh.yaml."""
@@ -193,8 +197,11 @@ class BoLocPhamVi:
         mat_na = pd.Series(True, index=df.index)
         nhat_ky = {"ban_dau": int(len(df))}
         for ten, dieu_kien in cac_buoc:
+            truoc = int(mat_na.sum())
             mat_na &= dieu_kien.fillna(False).astype(bool)
             nhat_ky[ten] = int(mat_na.sum())
+            NHAT_KY.info("loc %s: vao=%d ra=%d bi_loai=%d", ten, truoc, nhat_ky[ten],
+                         truoc - nhat_ky[ten])
         return df[mat_na].copy(), nhat_ky
 
 
