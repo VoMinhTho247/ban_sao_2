@@ -371,23 +371,72 @@ class BieuDoDiemTheoGio(BieuDo):
         return hinh
 
 
-def _ve_diem_va_so_phieu(series: pd.DataFrame, khung: pd.DataFrame, top: pd.DataFrame):
-    """h5: phan tan diem va so phieu (truc x log)."""
-    khoa = pd.MultiIndex.from_frame(khung[["thu", "nhom_gio"]])
-    ma_top = khung.loc[khoa.isin(pd.MultiIndex.from_frame(top[["thu", "nhom_gio"]])),
-                       "ma_tvmaze"]
-    thuoc_top = series["ma_tvmaze"].isin(ma_top)
-    hinh, truc = plt.subplots(figsize=(9, 5.5))
-    for mat_na, ten, mau, dau in ((~thuoc_top, "Nhóm còn lại", "#999999", "o"),
-                                  (thuoc_top, f"Thuộc {len(top)} khung dẫn đầu", MAU[0], "D")):
-        truc.scatter(series.loc[mat_na, "so_phieu"], series.loc[mat_na, "diem_imdb"],
-                     s=18, alpha=0.6, color=mau, marker=dau, label=ten)
-    truc.set_xscale("log")
-    truc.set_xlabel("Số phiếu IMDb (phiếu, thang log)")
-    truc.set_ylabel("Điểm IMDb (thang 10)")
-    truc.set_title("Điểm và số phiếu của từng series")
-    truc.legend(loc="upper left", bbox_to_anchor=(1.01, 1))
-    return hinh
+class BieuDoDiemVaSoPhieu(BieuDo):
+    """h5: phan tan diem va so phieu cua tung series."""
+
+    def __init__(self, series: pd.DataFrame, khung: pd.DataFrame, top: pd.DataFrame) -> None:
+        """Nhan du lieu can ve.
+
+        Tham so:
+            series: moi dong mot series.
+            khung: moi dong la mot (series, thu, nhom_gio).
+            top: cac khung dan dau, dong dau la khung cao nhat.
+
+        Tra ve:
+            None.
+
+        Ngoai le:
+            Khong co.
+        """
+        self._series = series
+        self._khung = khung
+        self._top = top
+
+    @property
+    def ten_tep(self) -> str:
+        """Ten tep png cua bieu do.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi ten tep.
+
+        Ngoai le:
+            Khong co.
+        """
+        return "h5_diem_va_so_phieu.png"
+
+    def ve(self) -> plt.Figure:
+        """Ve bieu do phan tan, to noi khung dan dau.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Doi tuong Figure.
+
+        Ngoai le:
+            Khong co.
+        """
+        series, khung = self._series, self._khung
+        dau_bang = self._top.iloc[[0]]
+        khoa = pd.MultiIndex.from_frame(khung[["thu", "nhom_gio"]])
+        ma_top = khung.loc[khoa.isin(pd.MultiIndex.from_frame(dau_bang[["thu", "nhom_gio"]])),
+                           "ma_tvmaze"]
+        thuoc_top = series["ma_tvmaze"].isin(ma_top)
+        hinh, truc = plt.subplots(figsize=(9, 5.5))
+        for mat_na, ten, mau, dau in (
+                (~thuoc_top, "Các series còn lại", "#999999", "o"),
+                (thuoc_top, f"Khung {dau_bang['ten'].iloc[0]}", MAU[0], "D")):
+            truc.scatter(series.loc[mat_na, "so_phieu"], series.loc[mat_na, "diem_imdb"],
+                         s=18, alpha=0.6, color=mau, marker=dau, label=ten)
+        truc.set_xscale("log")
+        truc.set_xlabel("Số phiếu IMDb (phiếu, thang log)")
+        truc.set_ylabel("Điểm IMDb (thang 10)")
+        truc.set_title("Điểm và số phiếu của từng series")
+        truc.legend(loc="upper left", bbox_to_anchor=(1.01, 1))
+        return hinh
 
 
 def ve_bieu_do(df: pd.DataFrame, thu_muc_ra, cau_hinh: CauHinh | None = None) -> list[Path]:
@@ -423,11 +472,12 @@ def ve_bieu_do(df: pd.DataFrame, thu_muc_ra, cau_hinh: CauHinh | None = None) ->
     h2 = BieuDoThoVaDieuChinh(top)
     h3 = BieuDoCoCauMang(top, khung)
     h4 = BieuDoDiemTheoGio(khung, toi_thieu)
+    h5 = BieuDoDiemVaSoPhieu(series, khung, top)
     cac_hinh = (
         (h1.ten_tep, h1.ve),
         (h2.ten_tep, h2.ve),
         (h3.ten_tep, h3.ve),
         (h4.ten_tep, h4.ve),
-        ("h5_diem_va_so_phieu.png", lambda: _ve_diem_va_so_phieu(series, khung, top)),
+        (h5.ten_tep, h5.ve),
     )
     return [_luu(ve(), thu_muc_ra, ten, cau_hinh.dpi) for ten, ve in cac_hinh]
