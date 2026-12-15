@@ -18,18 +18,52 @@ THE_LOAI_KHONG_RO = "Unknown"
 class ChiSoVuotTroi:
     """Tinh muc vuot troi tho, vuot troi dieu chinh va ty le con lai."""
 
-    def __init__(self, cot_doi_chieu: list[str], nguong_nhom_nho: int = 5) -> None:
+    def __init__(self, nguong_nhom_nho: int) -> None:
         """Khoi tao bo tinh chi so.
 
-        Mo ta: Luu cac cot dung de lap nhom doi chieu va nguong nhom nho.
         Tham so:
-            cot_doi_chieu: danh sach cot lap nhom, vd ["the_loai_chinh", "loai_mang"].
-            nguong_nhom_nho: nhom co it phim hon nguong nay thi dung moc chung.
-        Tra ve: None.
-        Ngoai le: khong co.
+            nguong_nhom_nho: nhom it series hon nguong thi lui ve loai mang, roi moc chung.
+
+        Tra ve:
+            None.
+
+        Ngoai le:
+            Khong co.
         """
-        self.cot_doi_chieu = cot_doi_chieu
         self.nguong_nhom_nho = nguong_nhom_nho
+
+    def tinh_phan_du(self, series: pd.DataFrame, cot_gia_tri: str) -> pd.Series:
+        """Phan du cua tung series so voi trung vi nhom (the loai x loai mang), co trong so.
+
+        Tham so:
+            series: moi dong mot series (ma_tvmaze duy nhat), co cot the loai va loai_mang.
+            cot_gia_tri: cot can tinh.
+
+        Tra ve:
+            Series phan du, chi muc theo ma_tvmaze.
+
+        Ngoai le:
+            ThieuCotError: khi thieu cot can thiet.
+        """
+        _kiem_tra_cot(series, ["ma_tvmaze", "loai_mang", cot_gia_tri])
+        gia_tri = series.set_index("ma_tvmaze")[cot_gia_tri]
+        loai_mang = series.set_index("ma_tvmaze")["loai_mang"]
+        moc_chung = self.trung_vi(gia_tri)
+        trung_vi_mang = gia_tri.groupby(loai_mang).median()
+        theo_the_loai = _tach_the_loai(series)
+        theo_the_loai["gia_tri"] = theo_the_loai["ma_tvmaze"].map(gia_tri)
+        theo_the_loai["loai_mang"] = theo_the_loai["ma_tvmaze"].map(loai_mang)
+        chuan = {}
+        for khoa, nhom in theo_the_loai.groupby(["the_loai", "loai_mang"]):
+            if nhom["ma_tvmaze"].nunique() >= self.nguong_nhom_nho:
+                chuan[khoa] = self.trung_vi_co_trong_so(nhom["gia_tri"], nhom["trong_so"])
+            else:
+                chuan[khoa] = trung_vi_mang.get(khoa[1], moc_chung)
+        theo_the_loai["chuan"] = [chuan[(t, m)] for t, m in
+                                  zip(theo_the_loai["the_loai"], theo_the_loai["loai_mang"])]
+        theo_the_loai["chuan_nhan_trong_so"] = theo_the_loai["chuan"] * theo_the_loai["trong_so"]
+        chuan_series = theo_the_loai.groupby("ma_tvmaze")["chuan_nhan_trong_so"].sum()
+        return gia_tri - chuan_series.reindex(gia_tri.index)
 
     @staticmethod
     def trung_vi(mang: pd.Series) -> float:
@@ -44,27 +78,61 @@ class ChiSoVuotTroi:
         sach = mang.dropna().to_numpy()
         return float(np.median(sach)) if len(sach) > 0 else float("nan")
 
-    def tinh_phan_du_dieu_chinh(self, df: pd.DataFrame, cot_gia_tri: str) -> pd.Series:
-        """Tinh chenh lech cua tung phim so voi trung vi nhom doi chieu cua no.
+    @staticmethod
+    def trung_vi_co_trong_so(gia_tri, trong_so) -> float:
+        """Tinh trung vi co trong so.
 
-        Mo ta: Voi moi phim, lay diem cua phim tru di trung vi cua nhom
-            (cung the loai, cung loai mang). Nhom qua nho thi dung moc chung.
         Tham so:
-            df: bang du lieu da loc.
-            cot_gia_tri: ten cot can tinh, vd "diem_imdb".
-        Tra ve: Series cung chi muc voi df, la phan du cua tung dong.
-        Ngoai le: KeyError neu thieu cot (se doi sang ThieuCotError sau).
-        """
-        moc_chung = self.trung_vi(df[cot_gia_tri])
-        nhom = df.groupby(self.cot_doi_chieu)[cot_gia_tri]
-        trung_vi_nhom = nhom.transform(self.trung_vi)
-        so_phim_nhom = nhom.transform("count")
+            gia_tri: day gia tri so.
+            trong_so: day trong so duong, cung do dai.
 
-        # Nhom qua it phim thi nhieu, dung moc chung thay the
-        chuan_ap_dung = np.where(
-            so_phim_nhom >= self.nguong_nhom_nho, trung_vi_nhom, moc_chung
-        )
-        return df[cot_gia_tri] - chuan_ap_dung
+        Tra ve:
+            Trung vi co trong so; neu tong trong so dung bang mot nua tai mot gia tri thi lay
+            trung binh gia tri do voi gia tri ke tiep. NaN neu khong co gia tri.
+
+        Ngoai le:
+            LoiDuLieu: khi hai day khac do dai.
+        """
+        gia_tri = np.asarray(gia_tri, dtype=float)
+        trong_so = np.asarray(trong_so, dtype=float)
+        if len(gia_tri) != len(trong_so):
+            raise LoiDuLieu("gia_tri va trong_so phai cung do dai")
+        giu = ~np.isnan(gia_tri) & (trong_so > 0)
+        if not giu.any():
+            return float("nan")
+        gia_tri, trong_so = gia_tri[giu], trong_so[giu]
+        thu_tu = np.argsort(gia_tri, kind="stable")
+        gia_tri, tich_luy = gia_tri[thu_tu], np.cumsum(trong_so[thu_tu])
+        nua = tich_luy[-1] / 2
+        vi_tri = int(np.argmax(tich_luy >= nua - 1e-12))
+        if np.isclose(tich_luy[vi_tri], nua) and vi_tri + 1 < len(gia_tri):
+            return float((gia_tri[vi_tri] + gia_tri[vi_tri + 1]) / 2)
+        return float(gia_tri[vi_tri])
+
+    def bang_khung(self, series: pd.DataFrame, khung: pd.DataFrame,
+                   tham_so: dict) -> pd.DataFrame:
+        """Bang vuot troi tho / dieu chinh / ty le con lai cho tung khung va tung chi so."""
+        dong = []
+        for chi_so in CHI_SO:
+            moc_chung = ChiSoVuotTroi.trung_vi(series[chi_so])
+            phan_du = self.tinh_phan_du(series, chi_so)
+            khung_chi_so = khung.assign(phan_du=khung["ma_tvmaze"].map(phan_du))
+            for (thu, gio), nhom in khung_chi_so.groupby(["thu", "nhom_gio"]):
+                if len(nhom) < tham_so["so_show_toi_thieu"]:
+                    continue
+                tho = ChiSoVuotTroi.trung_vi(nhom[chi_so]) - moc_chung
+                dieu_chinh = ChiSoVuotTroi.trung_vi(nhom["phan_du"])
+                dong.append({"thu": thu, "nhom_gio": int(gio), "chi_so": chi_so,
+                            "so_series": int(len(nhom)), "moc_chung": moc_chung,
+                            "vuot_troi_tho": tho, "vuot_troi_dieu_chinh": dieu_chinh,
+                            "ty_le_con_lai_pct": dieu_chinh / tho * 100 if tho > 0 else np.nan})
+        cot = ["thu", "nhom_gio", "chi_so", "so_series", "moc_chung", "vuot_troi_tho",
+            "vuot_troi_dieu_chinh", "ty_le_con_lai_pct"]
+        bang = pd.DataFrame(dong, columns=cot)
+        bang["_thu"] = bang["thu"].map(THU_TRONG_TUAN.index)
+        return bang.sort_values(["chi_so", "_thu", "nhom_gio"]).drop(columns="_thu").reset_index(
+            drop=True)
+
 
 
 # ---------------------------------------------------------------- ham tien ich
@@ -87,35 +155,6 @@ def _thanh_danh_sach(gia_tri: object) -> list[str]:
     return []
 
 
-def trung_vi_co_trong_so(gia_tri, trong_so) -> float:
-    """Tinh trung vi co trong so.
-
-    Tham so:
-        gia_tri: day gia tri so.
-        trong_so: day trong so duong, cung do dai.
-
-    Tra ve:
-        Trung vi co trong so; neu tong trong so dung bang mot nua tai mot gia tri thi lay
-        trung binh gia tri do voi gia tri ke tiep. NaN neu khong co gia tri.
-
-    Ngoai le:
-        LoiDuLieu: khi hai day khac do dai.
-    """
-    gia_tri = np.asarray(gia_tri, dtype=float)
-    trong_so = np.asarray(trong_so, dtype=float)
-    if len(gia_tri) != len(trong_so):
-        raise LoiDuLieu("gia_tri va trong_so phai cung do dai")
-    giu = ~np.isnan(gia_tri) & (trong_so > 0)
-    if not giu.any():
-        return float("nan")
-    gia_tri, trong_so = gia_tri[giu], trong_so[giu]
-    thu_tu = np.argsort(gia_tri, kind="stable")
-    gia_tri, tich_luy = gia_tri[thu_tu], np.cumsum(trong_so[thu_tu])
-    nua = tich_luy[-1] / 2
-    vi_tri = int(np.argmax(tich_luy >= nua - 1e-12))
-    if np.isclose(tich_luy[vi_tri], nua) and vi_tri + 1 < len(gia_tri):
-        return float((gia_tri[vi_tri] + gia_tri[vi_tri + 1]) / 2)
-    return float(gia_tri[vi_tri])
 
 
 class BoLocPhamVi:
@@ -192,42 +231,6 @@ def _them_chi_so(df: pd.DataFrame) -> pd.DataFrame:
     return ket_qua
 
 
-def tinh_phan_du_theo_the_loai(series: pd.DataFrame, cot_gia_tri: str,
-                               nguong_nhom_nho: int) -> pd.Series:
-    """Phan du cua tung series so voi trung vi nhom (the loai x loai mang), co trong so.
-
-    Tham so:
-        series: moi dong mot series (ma_tvmaze duy nhat), co cot the loai va loai_mang.
-        cot_gia_tri: cot can tinh.
-        nguong_nhom_nho: nhom it series hon nguong thi lui ve loai mang, roi moc chung.
-
-    Tra ve:
-        Series phan du, chi muc theo ma_tvmaze.
-
-    Ngoai le:
-        ThieuCotError: khi thieu cot can thiet.
-    """
-    _kiem_tra_cot(series, ["ma_tvmaze", "loai_mang", cot_gia_tri])
-    gia_tri = series.set_index("ma_tvmaze")[cot_gia_tri]
-    loai_mang = series.set_index("ma_tvmaze")["loai_mang"]
-    moc_chung = ChiSoVuotTroi.trung_vi(gia_tri)
-    trung_vi_mang = gia_tri.groupby(loai_mang).median()
-    theo_the_loai = _tach_the_loai(series)
-    theo_the_loai["gia_tri"] = theo_the_loai["ma_tvmaze"].map(gia_tri)
-    theo_the_loai["loai_mang"] = theo_the_loai["ma_tvmaze"].map(loai_mang)
-    chuan = {}
-    for khoa, nhom in theo_the_loai.groupby(["the_loai", "loai_mang"]):
-        if nhom["ma_tvmaze"].nunique() >= nguong_nhom_nho:
-            chuan[khoa] = trung_vi_co_trong_so(nhom["gia_tri"], nhom["trong_so"])
-        else:
-            chuan[khoa] = trung_vi_mang.get(khoa[1], moc_chung)
-    theo_the_loai["chuan"] = [chuan[(t, m)] for t, m in
-                              zip(theo_the_loai["the_loai"], theo_the_loai["loai_mang"])]
-    theo_the_loai["chuan_nhan_trong_so"] = theo_the_loai["chuan"] * theo_the_loai["trong_so"]
-    chuan_series = theo_the_loai.groupby("ma_tvmaze")["chuan_nhan_trong_so"].sum()
-    return gia_tri - chuan_series.reindex(gia_tri.index)
-
-
 def _them_khung_gio(df: pd.DataFrame, do_rong: int) -> pd.DataFrame:
     """Moi (series, thu, nhom_gio) mot dong; mot series chi tinh mot lan o moi khung."""
     gio = df["gio_phat"].map(lambda x: int(str(x).split(":")[0]))
@@ -235,30 +238,6 @@ def _them_khung_gio(df: pd.DataFrame, do_rong: int) -> pd.DataFrame:
                       thu=df["cac_ngay_phat"].map(_thanh_danh_sach))
     khung = khung.explode("thu").dropna(subset=["thu"])
     return khung.drop_duplicates(["ma_tvmaze", "thu", "nhom_gio"]).reset_index(drop=True)
-
-
-def _bang_khung(series: pd.DataFrame, khung: pd.DataFrame, tham_so: dict) -> pd.DataFrame:
-    """Bang vuot troi tho / dieu chinh / ty le con lai cho tung khung va tung chi so."""
-    dong = []
-    for chi_so in CHI_SO:
-        moc_chung = ChiSoVuotTroi.trung_vi(series[chi_so])
-        phan_du = tinh_phan_du_theo_the_loai(series, chi_so, tham_so["nguong_nhom_nho"])
-        khung_chi_so = khung.assign(phan_du=khung["ma_tvmaze"].map(phan_du))
-        for (thu, gio), nhom in khung_chi_so.groupby(["thu", "nhom_gio"]):
-            if len(nhom) < tham_so["so_show_toi_thieu"]:
-                continue
-            tho = ChiSoVuotTroi.trung_vi(nhom[chi_so]) - moc_chung
-            dieu_chinh = ChiSoVuotTroi.trung_vi(nhom["phan_du"])
-            dong.append({"thu": thu, "nhom_gio": int(gio), "chi_so": chi_so,
-                         "so_series": int(len(nhom)), "moc_chung": moc_chung,
-                         "vuot_troi_tho": tho, "vuot_troi_dieu_chinh": dieu_chinh,
-                         "ty_le_con_lai_pct": dieu_chinh / tho * 100 if tho > 0 else np.nan})
-    cot = ["thu", "nhom_gio", "chi_so", "so_series", "moc_chung", "vuot_troi_tho",
-           "vuot_troi_dieu_chinh", "ty_le_con_lai_pct"]
-    bang = pd.DataFrame(dong, columns=cot)
-    bang["_thu"] = bang["thu"].map(THU_TRONG_TUAN.index)
-    return bang.sort_values(["chi_so", "_thu", "nhom_gio"]).drop(columns="_thu").reset_index(
-        drop=True)
 
 
 def _chuan_bi(df: pd.DataFrame, cau_hinh: CauHinh | None):
@@ -272,6 +251,88 @@ def _chuan_bi(df: pd.DataFrame, cau_hinh: CauHinh | None):
             da_loc[cot] = None
     khung = _them_khung_gio(da_loc, tham_so["do_rong_nhom_gio"])
     return da_loc, khung, tham_so, nhat_ky
+
+
+class BoTongHop:
+    """Thong ke mo ta diem va so phieu theo cac cot nhom."""
+
+    def __init__(self, theo: list[str]) -> None:
+        """Khoi tao bo tong hop.
+
+        Tham so:
+            theo: danh sach ten cot dung de nhom.
+
+        Tra ve:
+            None.
+
+        Ngoai le:
+            LoiDuLieu: khi theo khong phai danh sach hoac rong.
+        """
+        if not isinstance(theo, list) or not theo:
+            raise LoiDuLieu("theo phai la danh sach ten cot, khong duoc rong")
+        self._theo = list(theo)
+
+    @property
+    def theo(self) -> list[str]:
+        """Danh sach cot nhom.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Ban sao danh sach ten cot.
+
+        Ngoai le:
+            Khong co.
+        """
+        return list(self._theo)
+
+    def __repr__(self) -> str:
+        """Mo ta ngan cua doi tuong.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi mo ta.
+
+        Ngoai le:
+            Khong co.
+        """
+        return f"BoTongHop(theo={self.theo})"
+
+    def tinh(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Tinh so series, trung vi, Q1, Q3 cua diem va trung vi so phieu theo nhom.
+
+        Tham so:
+            df: bang du lieu da lam sach.
+
+        Tra ve:
+            Bang moi, moi dong la mot nhom.
+
+        Ngoai le:
+            ThieuCotError: khi thieu cot can thiet.
+            LoiDuLieu: khi cot nhom chua danh sach.
+        """
+        for ten in self.theo:
+            if ten in df.columns and df[ten].map(lambda x: isinstance(x, list)).any():
+                raise LoiDuLieu(f"Khong nhom duoc theo cot chua danh sach: {ten}")
+        _kiem_tra_cot(df, [*self.theo, "diem_imdb", "so_phieu"])
+        cot = [*self.theo, "so_series", "diem_trung_vi", "diem_q1", "diem_q3",
+               "so_phieu_trung_vi"]
+        if df.empty:
+            return pd.DataFrame(columns=cot)
+        df = df.assign(diem_imdb=pd.to_numeric(df["diem_imdb"], errors="coerce"),
+                       so_phieu=pd.to_numeric(df["so_phieu"], errors="coerce"))
+        nhom = df.groupby(self.theo, dropna=False)
+        ket_qua = pd.DataFrame({
+            "so_series": nhom.size(),
+            "diem_trung_vi": nhom["diem_imdb"].median(),
+            "diem_q1": nhom["diem_imdb"].quantile(0.25),
+            "diem_q3": nhom["diem_imdb"].quantile(0.75),
+            "so_phieu_trung_vi": nhom["so_phieu"].median(),
+        })
+        return ket_qua.reset_index()[cot]
 
 
 # ---------------------------------------------------------------- ham cong khai
@@ -288,27 +349,9 @@ def tong_hop(df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
 
     Ngoai le:
         ThieuCotError: khi mot ten cot trong `theo` hoac cot diem_imdb, so_phieu khong co.
+        LoiDuLieu: khi `theo` khong hop le.
     """
-    if not isinstance(theo, list) or not theo:
-        raise LoiDuLieu("theo phai la danh sach ten cot, khong duoc rong")
-    for ten in theo:
-        if ten in df.columns and df[ten].map(lambda x: isinstance(x, list)).any():
-            raise LoiDuLieu(f"Khong nhom duoc theo cot chua danh sach: {ten}")
-    _kiem_tra_cot(df, [*theo, "diem_imdb", "so_phieu"])
-    cot = [*theo, "so_series", "diem_trung_vi", "diem_q1", "diem_q3", "so_phieu_trung_vi"]
-    if df.empty:
-        return pd.DataFrame(columns=cot)
-    df = df.assign(diem_imdb=pd.to_numeric(df["diem_imdb"], errors="coerce"),
-                   so_phieu=pd.to_numeric(df["so_phieu"], errors="coerce"))
-    nhom = df.groupby(theo, dropna=False)
-    ket_qua = pd.DataFrame({
-        "so_series": nhom.size(),
-        "diem_trung_vi": nhom["diem_imdb"].median(),
-        "diem_q1": nhom["diem_imdb"].quantile(0.25),
-        "diem_q3": nhom["diem_imdb"].quantile(0.75),
-        "so_phieu_trung_vi": nhom["so_phieu"].median(),
-    })
-    return ket_qua.reset_index()[cot]
+    return BoTongHop(theo).tinh(df)
 
 
 def tao_cac_bang(df: pd.DataFrame, cau_hinh: CauHinh | None = None) -> dict[str, pd.DataFrame]:
@@ -332,17 +375,110 @@ def tao_cac_bang(df: pd.DataFrame, cau_hinh: CauHinh | None = None) -> dict[str,
         "thong_ke_theo_khung": tong_hop(khung, ["thu", "nhom_gio"]),
         "thong_ke_theo_loai_mang": tong_hop(series, ["loai_mang"]),
         "thong_ke_theo_the_loai": tong_hop(the_loai, ["the_loai"]),
-        "vuot_troi_theo_khung": _bang_khung(series, khung, tham_so),
+        "vuot_troi_theo_khung":
+            ChiSoVuotTroi(tham_so["nguong_nhom_nho"]).bang_khung(series, khung, tham_so),
         "loc_pham_vi": pd.DataFrame({"buoc": list(nhat_ky), "so_dong": list(nhat_ky.values())}),
     }
 
 
-def tra_loi_cau_hoi(df: pd.DataFrame, cau_hinh: CauHinh | None = None) -> dict:
+class PhanTichKhungGio:
+    """Tra loi cau hoi khung ngay-gio nao co series scripted an khach nhat."""
+
+    def __init__(self, cau_hinh: CauHinh) -> None:
+        """Khoi tao voi cau hinh va bo tinh chi so vuot troi.
+
+        Tham so:
+            cau_hinh: doi tuong CauHinh chua cac nguong phan tich.
+
+        Tra ve:
+            None.
+
+        Ngoai le:
+            Khong co.
+        """
+        self._cau_hinh = cau_hinh
+        self._chi_so = ChiSoVuotTroi(cau_hinh.cau_hinh_phan_tich["nguong_nhom_nho"])
+
+    @property
+    def so_show_toi_thieu(self) -> int:
+        """So series toi thieu de mot khung duoc xet.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Nguong lay tu cau hinh.
+
+        Ngoai le:
+            Khong co.
+        """
+        return self._cau_hinh.cau_hinh_phan_tich["so_show_toi_thieu"]
+
+    def __repr__(self) -> str:
+        """Mo ta ngan cua doi tuong.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi mo ta.
+
+        Ngoai le:
+            Khong co.
+        """
+        return f"PhanTichKhungGio(so_show_toi_thieu={self.so_show_toi_thieu})"
+
+    @staticmethod
+    def _tot_nhat(bang: pd.DataFrame, chi_so: str) -> dict | None:
+        """Lay khung co vuot troi dieu chinh cao nhat theo mot chi so.
+
+        Tham so:
+            bang: bang vuot troi theo khung.
+            chi_so: ten chi so can xet.
+
+        Tra ve:
+            Tu dien mo ta khung, hoac None neu khong co khung nao.
+
+        Ngoai le:
+            Khong co.
+        """
+        phan = bang[bang["chi_so"] == chi_so]
+        if phan.empty:
+            return None
+        dong = phan.sort_values(["vuot_troi_dieu_chinh", "so_series"], ascending=False).iloc[0]
+        return {"thu": str(dong["thu"]), "nhom_gio": int(dong["nhom_gio"]),
+                "vuot_troi_dieu_chinh": round(float(dong["vuot_troi_dieu_chinh"]), 4),
+                "so_series": int(dong["so_series"])}
+
+    def tra_loi(self, df: pd.DataFrame) -> dict[str, object]:
+        """Loc du lieu, tinh bang vuot troi va chon khung tot nhat.
+
+        Tham so:
+            df: bang da lam sach.
+
+        Tra ve:
+            Tu dien ket qua phan tich.
+
+        Ngoai le:
+            ThieuCotError: khi bang thieu cot can thiet.
+        """
+        series, khung, tham_so, _ = _chuan_bi(df, self._cau_hinh)
+        bang = self._chi_so.bang_khung(series, khung, tham_so)
+        return {
+            "so_series_phan_tich": int(len(series)),
+            "so_khung_du_dieu_kien": int(len(bang[bang["chi_so"] == CHI_SO[0]])),
+            "moc_chung_diem": round(self._chi_so.trung_vi(series["diem_imdb"]), 4)
+            if len(series) else None,
+            "khung_diem_tot_nhat": self._tot_nhat(bang, "diem_imdb"),
+            "khung_so_phieu_tot_nhat": self._tot_nhat(bang, "log_so_phieu"),
+        }
+
+
+def tra_loi_cau_hoi(df: pd.DataFrame) -> dict[str, object]:
     """Tra loi cau hoi: khung ngay-gio nao co series scripted an khach nhat.
 
     Tham so:
         df: bang da lam sach.
-        cau_hinh: CauHinh; neu None thi doc cau_hinh.yaml mac dinh.
 
     Tra ve:
         Tu dien: so_series_phan_tich, so_khung_du_dieu_kien, moc_chung_diem, khung_diem_tot_nhat,
@@ -352,23 +488,4 @@ def tra_loi_cau_hoi(df: pd.DataFrame, cau_hinh: CauHinh | None = None) -> dict:
     Ngoai le:
         ThieuCotError: khi bang thieu cot can thiet.
     """
-    series, khung, tham_so, _ = _chuan_bi(df, cau_hinh)
-    bang = _bang_khung(series, khung, tham_so)
-
-    def tot_nhat(chi_so: str) -> dict | None:
-        phan = bang[bang["chi_so"] == chi_so]
-        if phan.empty:
-            return None
-        dong = phan.sort_values(["vuot_troi_dieu_chinh", "so_series"], ascending=False).iloc[0]
-        return {"thu": str(dong["thu"]), "nhom_gio": int(dong["nhom_gio"]),
-                "vuot_troi_dieu_chinh": round(float(dong["vuot_troi_dieu_chinh"]), 4),
-                "so_series": int(dong["so_series"])}
-
-    return {
-        "so_series_phan_tich": int(len(series)),
-        "so_khung_du_dieu_kien": int(len(bang[bang["chi_so"] == CHI_SO[0]])),
-        "moc_chung_diem": round(ChiSoVuotTroi.trung_vi(series["diem_imdb"]), 4)
-        if len(series) else None,
-        "khung_diem_tot_nhat": tot_nhat("diem_imdb"),
-        "khung_so_phieu_tot_nhat": tot_nhat("log_so_phieu"),
-    }
+    return PhanTichKhungGio(CauHinh.mac_dinh()).tra_loi(df)

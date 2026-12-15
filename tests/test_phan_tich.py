@@ -4,19 +4,8 @@ import pytest
 from khung_gio_tv.cau_hinh import CauHinh
 from khung_gio_tv.lop_co_so import LoiDuLieu, ThieuCotError
 from khung_gio_tv.phan_tich import (ChiSoVuotTroi, _them_khung_gio, loc_pham_vi, tao_cac_bang,
-                                    tinh_phan_du_theo_the_loai, tong_hop, tra_loi_cau_hoi,
-                                    trung_vi_co_trong_so)
+                                    tong_hop, tra_loi_cau_hoi)
 
-
-def test_phan_du_dieu_chinh_tinh_tay():
-    df = pd.DataFrame({
-        "the_loai_chinh": ["Drama", "Drama", "Comedy", "Comedy", "Crime"],
-        "loai_mang": ["cable", "cable", "broadcast", "broadcast", "cable"],
-        "diem_imdb": [8.0, 8.4, 6.0, 6.4, 9.0],
-    })
-    cs = ChiSoVuotTroi(["the_loai_chinh", "loai_mang"], nguong_nhom_nho=2)
-    ket_qua = cs.tinh_phan_du_dieu_chinh(df, "diem_imdb")
-    assert list(ket_qua) == pytest.approx([-0.2, 0.2, -0.2, 0.2, 1.0])
 
 
 def _tao_bang_mau() -> pd.DataFrame:
@@ -42,14 +31,14 @@ def _tao_bang_mau() -> pd.DataFrame:
 
 
 def test_trung_vi_co_trong_so_tinh_tay():
-    assert trung_vi_co_trong_so([7, 8, 9], [1, 0.5, 0.5]) == pytest.approx(7.5)
-    assert trung_vi_co_trong_so([7, 8, 9], [0.5, 1 / 3, 1 / 3]) == pytest.approx(8.0)
+    assert ChiSoVuotTroi.trung_vi_co_trong_so([7, 8, 9], [1, 0.5, 0.5]) == pytest.approx(7.5)
+    assert ChiSoVuotTroi.trung_vi_co_trong_so([7, 8, 9], [0.5, 1 / 3, 1 / 3]) == pytest.approx(8.0)
 
 
 def test_trung_vi_co_trong_so_bien():
-    assert pd.isna(trung_vi_co_trong_so([], []))
+    assert pd.isna(ChiSoVuotTroi.trung_vi_co_trong_so([], []))
     with pytest.raises(LoiDuLieu):
-        trung_vi_co_trong_so([1, 2], [1])
+        ChiSoVuotTroi.trung_vi_co_trong_so([1, 2], [1])
 
 
 def test_loc_pham_vi_nhat_ky_tinh_tay():
@@ -96,7 +85,7 @@ def test_tao_cac_bang_vuot_troi_tinh_tay():
 def test_tra_loi_cau_hoi_khoa_va_bang_khong_bi_sua():
     df = _tao_bang_mau()
     truoc = df.copy(deep=True)
-    ket_qua = tra_loi_cau_hoi(df, CauHinh.mac_dinh())
+    ket_qua = tra_loi_cau_hoi(df)
     assert ket_qua["so_series_phan_tich"] == 30 and ket_qua["so_khung_du_dieu_kien"] == 2
     assert ket_qua["khung_diem_tot_nhat"]["thu"] in ("Sunday", "Monday")
     assert ket_qua["moc_chung_diem"] == pytest.approx(7.0)
@@ -104,7 +93,7 @@ def test_tra_loi_cau_hoi_khoa_va_bang_khong_bi_sua():
 
 
 def test_tra_loi_cau_hoi_khong_khung_nao_du_series():
-    ket_qua = tra_loi_cau_hoi(_tao_bang_mau().iloc[[0, 1, 20, 21]], CauHinh.mac_dinh())
+    ket_qua = tra_loi_cau_hoi(_tao_bang_mau().iloc[[0, 1, 20, 21]])
     assert ket_qua["khung_diem_tot_nhat"] is None and ket_qua["so_khung_du_dieu_kien"] == 0
 
 
@@ -135,7 +124,7 @@ def _series_mau(loai_mang, the_loai, diem):
 def test_phan_du_theo_the_loai_nhom_du_lon_tinh_tay():
     """4 series Drama/Cable diem 7, 8, 9, 10: trung vi nhom 8.5, phan du -1.5, -0.5, 0.5, 1.5."""
     series = _series_mau(["Cable"] * 4, [["Drama"]] * 4, [7.0, 8.0, 9.0, 10.0])
-    phan_du = tinh_phan_du_theo_the_loai(series, "diem_imdb", nguong_nhom_nho=2)
+    phan_du = ChiSoVuotTroi(2).tinh_phan_du(series, "diem_imdb")
     assert list(phan_du) == pytest.approx([-1.5, -0.5, 0.5, 1.5])
     assert list(phan_du.index) == [1, 2, 3, 4]
 
@@ -144,7 +133,7 @@ def test_phan_du_theo_the_loai_nhom_nho_lui_ve_loai_mang():
     """Drama/Cable co 2 series (7, 9) -> trung vi 8. Comedy/Cable chi co 1 series (5) < nguong 2
     nen lui ve trung vi loai mang Cable = trung vi(7, 9, 5) = 7, phan du = 5 - 7 = -2."""
     series = _series_mau(["Cable"] * 3, [["Drama"], ["Drama"], ["Comedy"]], [7.0, 9.0, 5.0])
-    phan_du = tinh_phan_du_theo_the_loai(series, "diem_imdb", nguong_nhom_nho=2)
+    phan_du = ChiSoVuotTroi(2).tinh_phan_du(series, "diem_imdb")
     assert list(phan_du) == pytest.approx([-1.0, 1.0, -2.0])
 
 
