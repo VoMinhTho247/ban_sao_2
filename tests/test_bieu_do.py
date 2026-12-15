@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 import yaml
 
-from khung_gio_tv.bieu_do import ve_bieu_do
+from khung_gio_tv.bieu_do import BoVeBieuDo, ve_bieu_do
 from khung_gio_tv.cau_hinh import TEP_CAU_HINH_MAC_DINH, CauHinh
 from khung_gio_tv.lop_co_so import LoiDuLieu
 
@@ -38,34 +38,46 @@ def bang():
     })
 
 
-def test_tra_ve_dung_danh_sach_tep(bang, tmp_path):
-    cac_hinh = ve_bieu_do(bang, tmp_path / "hinh", cau_hinh=tao_cau_hinh())
+def ve_thu(df, thu_muc, so_show_toi_thieu=2):
+    return BoVeBieuDo(tao_cau_hinh(so_show_toi_thieu)).ve_tat_ca(df, thu_muc)
+
+
+def test_ve_bieu_do_tra_ve_dung_danh_sach_tep(bang, tmp_path, monkeypatch):
+    monkeypatch.setattr(CauHinh, "mac_dinh", lambda: tao_cau_hinh())
+    cac_hinh = ve_bieu_do(bang, tmp_path / "hinh")
     assert [p.name for p in cac_hinh] == TEN_HINH
     assert all(p.is_file() and p.stat().st_size > 0 for p in cac_hinh)
 
 
-def test_khong_ghi_ra_ngoai_thu_muc(bang, tmp_path, monkeypatch):
+def test_ve_bieu_do_khong_ghi_ra_ngoai_thu_muc(bang, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    ve_bieu_do(bang, tmp_path / "hinh", cau_hinh=tao_cau_hinh())
+    ve_thu(bang, tmp_path / "hinh")
     assert [p.name for p in tmp_path.iterdir()] == ["hinh"]
     assert sorted(p.name for p in (tmp_path / "hinh").iterdir()) == TEN_HINH
 
 
-def test_dong_het_hinh_sau_khi_luu(bang, tmp_path):
-    ve_bieu_do(bang, tmp_path, cau_hinh=tao_cau_hinh())
+def test_ve_bieu_do_dong_het_hinh_sau_khi_luu(bang, tmp_path):
+    ve_thu(bang, tmp_path)
     assert plt.get_fignums() == []
 
 
-def test_bang_rong_bao_loi(bang, tmp_path):
+def test_ve_bieu_do_bang_rong_bao_loi(bang, tmp_path):
     with pytest.raises(LoiDuLieu, match="rong"):
-        ve_bieu_do(bang.iloc[0:0], tmp_path, cau_hinh=tao_cau_hinh())
+        ve_thu(bang.iloc[0:0], tmp_path)
 
 
-def test_loc_het_series_bao_loi(bang, tmp_path):
+def test_ve_bieu_do_loc_het_series_bao_loi(bang, tmp_path):
     with pytest.raises(LoiDuLieu, match="loc pham vi"):
-        ve_bieu_do(bang.assign(loai_show="Reality"), tmp_path, cau_hinh=tao_cau_hinh())
+        ve_thu(bang.assign(loai_show="Reality"), tmp_path)
 
 
-def test_khong_khung_nao_du_series_bao_loi(bang, tmp_path):
+def test_ve_bieu_do_khong_khung_nao_du_series_bao_loi(bang, tmp_path):
     with pytest.raises(LoiDuLieu, match="khong khung nao"):
-        ve_bieu_do(bang, tmp_path, cau_hinh=tao_cau_hinh(so_show_toi_thieu=1000))
+        ve_thu(bang, tmp_path, so_show_toi_thieu=1000)
+
+
+def test_bo_ve_bieu_do_chua_du_nam_bieu_do(bang, tmp_path):
+    bo_ve = BoVeBieuDo(tao_cau_hinh())
+    assert len(bo_ve) == 0
+    bo_ve.ve_tat_ca(bang, tmp_path)
+    assert len(bo_ve) == 5
