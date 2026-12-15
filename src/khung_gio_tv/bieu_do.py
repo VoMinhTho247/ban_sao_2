@@ -171,23 +171,67 @@ class BieuDoNhiet(BieuDo):
         return hinh
 
 
-def _ve_tho_va_dieu_chinh(top: pd.DataFrame):
-    """h2: dumbbell so sanh vuot troi tho va dieu chinh."""
-    hinh, truc = plt.subplots(figsize=(9, 0.5 * len(top) + 2))
-    y = np.arange(len(top))
-    truc.hlines(y, top["vuot_troi_tho"], top["vuot_troi_dieu_chinh"], color="#999999")
-    truc.scatter(top["vuot_troi_tho"], y, s=170, facecolors="none",
-                 edgecolors=MAU[1], linewidths=2, label="Thô", zorder=3)
-    truc.scatter(top["vuot_troi_dieu_chinh"], y, color=MAU[0], s=45, marker="D",
-                 label="Đã điều chỉnh", zorder=3)
-    truc.axvline(0, color="black", linewidth=1, linestyle="--")
-    truc.set_yticks(y, top["ten"])
-    truc.invert_yaxis()
-    truc.set_xlabel("Vượt trội so với mốc chung (điểm IMDb)")
-    truc.set_ylabel("Khung phát sóng")
-    truc.set_title(f"{len(top)} khung dẫn đầu: lợi thế thô còn lại bao nhiêu sau điều chỉnh")
-    truc.legend(loc="upper left", bbox_to_anchor=(1.01, 1))
-    return hinh
+class BieuDoThoVaDieuChinh(BieuDo):
+    """h2: so sanh vuot troi tho va da dieu chinh cua cac khung dan dau."""
+
+    def __init__(self, top: pd.DataFrame) -> None:
+        """Nhan du lieu can ve.
+
+        Tham so:
+            top: cac khung dan dau, co cot ten.
+
+        Tra ve:
+            None.
+
+        Ngoai le:
+            Khong co.
+        """
+        self._top = top
+
+    @property
+    def ten_tep(self) -> str:
+        """Ten tep png cua bieu do.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi ten tep.
+
+        Ngoai le:
+            Khong co.
+        """
+        return "h2_tho_va_dieu_chinh.png"
+
+    def ve(self) -> plt.Figure:
+        """Ve bieu do dumbbell, moi khung mot hang.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Doi tuong Figure.
+
+        Ngoai le:
+            Khong co.
+        """
+        top = self._top
+        hinh, truc = plt.subplots(figsize=(9, 0.5 * len(top) + 2))
+        y = np.arange(len(top))
+        truc.hlines(y, top["vuot_troi_tho"], top["vuot_troi_dieu_chinh"], color="#999999")
+        truc.scatter(top["vuot_troi_tho"], y, s=170, facecolors="none",
+                     edgecolors=MAU[1], linewidths=2, label="Thô", zorder=3)
+        truc.scatter(top["vuot_troi_dieu_chinh"], y, color=MAU[0], s=45, marker="D",
+                     label="Đã điều chỉnh", zorder=3)
+        truc.axvline(0, color="black", linewidth=1, linestyle="--")
+        truc.set_yticks(y, top["ten"])
+        truc.invert_yaxis()
+        truc.set_xlabel("Vượt trội so với mốc chung (điểm IMDb)")
+        truc.set_ylabel("Khung phát sóng")
+        truc.set_title(f"{len(top)} khung có vượt trội điều chỉnh cao nhất: "
+                       "thô so với điều chỉnh")
+        truc.legend(loc="upper left", bbox_to_anchor=(1.01, 1))
+        return hinh
 
 
 def _ve_co_cau_mang(top: pd.DataFrame, khung: pd.DataFrame):
@@ -286,9 +330,10 @@ def ve_bieu_do(df: pd.DataFrame, thu_muc_ra, cau_hinh: CauHinh | None = None) ->
     thu_muc_ra = Path(thu_muc_ra)
     thu_muc_ra.mkdir(parents=True, exist_ok=True)
     h1 = BieuDoNhiet(bang, khung, toi_thieu)
+    h2 = BieuDoThoVaDieuChinh(top)
     cac_hinh = (
         (h1.ten_tep, h1.ve),
-        ("h2_tho_va_dieu_chinh.png", lambda: _ve_tho_va_dieu_chinh(top)),
+        (h2.ten_tep, h2.ve),
         ("h3_co_cau_mang.png", lambda: _ve_co_cau_mang(top, khung)),
         ("h4_diem_theo_gio.png", lambda: _ve_diem_theo_gio(khung, toi_thieu)),
         ("h5_diem_va_so_phieu.png", lambda: _ve_diem_va_so_phieu(series, khung, top)),
