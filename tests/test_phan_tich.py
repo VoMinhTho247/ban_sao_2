@@ -85,7 +85,7 @@ def test_tao_cac_bang_vuot_troi_tinh_tay():
 def test_tra_loi_cau_hoi_khoa_va_bang_khong_bi_sua():
     df = _tao_bang_mau()
     truoc = df.copy(deep=True)
-    ket_qua = tra_loi_cau_hoi(df, CauHinh.mac_dinh())
+    ket_qua = tra_loi_cau_hoi(df)
     assert ket_qua["so_series_phan_tich"] == 30 and ket_qua["so_khung_du_dieu_kien"] == 2
     assert ket_qua["khung_diem_tot_nhat"]["thu"] in ("Sunday", "Monday")
     assert ket_qua["moc_chung_diem"] == pytest.approx(7.0)
@@ -93,7 +93,7 @@ def test_tra_loi_cau_hoi_khoa_va_bang_khong_bi_sua():
 
 
 def test_tra_loi_cau_hoi_khong_khung_nao_du_series():
-    ket_qua = tra_loi_cau_hoi(_tao_bang_mau().iloc[[0, 1, 20, 21]], CauHinh.mac_dinh())
+    ket_qua = tra_loi_cau_hoi(_tao_bang_mau().iloc[[0, 1, 20, 21]])
     assert ket_qua["khung_diem_tot_nhat"] is None and ket_qua["so_khung_du_dieu_kien"] == 0
 
 
