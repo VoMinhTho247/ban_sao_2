@@ -28,7 +28,7 @@ def _ten_khung(thu: str, gio: int) -> str:
     return f"{TEN_THU[thu]} {gio}h"
 
 
-def _luu(hinh, thu_muc_ra: Path, ten: str, dpi: int) -> Path:
+def _luu(hinh: plt.Figure, thu_muc_ra: Path, ten: str, dpi: int) -> Path:
     """Luu hinh thanh png trong thu_muc_ra roi dong hinh."""
     tep = thu_muc_ra / ten
     try:

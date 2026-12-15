@@ -5,6 +5,7 @@ import logging
 
 
 import numpy as np
+from numpy.typing import ArrayLike
 import pandas as pd
 
 from .cau_hinh import CauHinh
@@ -81,7 +82,7 @@ class ChiSoVuotTroi:
         return float(np.median(sach)) if len(sach) > 0 else float("nan")
 
     @staticmethod
-    def trung_vi_co_trong_so(gia_tri, trong_so) -> float:
+    def trung_vi_co_trong_so(gia_tri: ArrayLike, trong_so: ArrayLike) -> float:
         """Tinh trung vi co trong so.
 
         Tham so:
@@ -139,7 +140,7 @@ class ChiSoVuotTroi:
 
 
 # ---------------------------------------------------------------- ham tien ich
-def _kiem_tra_cot(df: pd.DataFrame, cac_cot) -> None:
+def _kiem_tra_cot(df: pd.DataFrame, cac_cot: tuple[str, ...] | list[str]) -> None:
     """Bao ThieuCotError neu bang thieu cot nao trong cac_cot."""
     thieu = [cot for cot in cac_cot if cot not in df.columns]
     if thieu:
@@ -247,7 +248,9 @@ def _them_khung_gio(df: pd.DataFrame, do_rong: int) -> pd.DataFrame:
     return khung.drop_duplicates(["ma_tvmaze", "thu", "nhom_gio"]).reset_index(drop=True)
 
 
-def _chuan_bi(df: pd.DataFrame, cau_hinh: CauHinh | None):
+def _chuan_bi(
+        df: pd.DataFrame, cau_hinh: CauHinh | None
+) -> tuple[pd.DataFrame, pd.DataFrame, dict, dict[str, int]]:
     """Loc, them chi so va khung gio. Tra ve (series, khung, tham_so, nhat_ky_loc)."""
     cau_hinh = cau_hinh or CauHinh.mac_dinh()
     tham_so = cau_hinh.cau_hinh_phan_tich
