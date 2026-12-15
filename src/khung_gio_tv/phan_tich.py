@@ -122,12 +122,14 @@ class ChiSoVuotTroi:
             for (thu, gio), nhom in khung_chi_so.groupby(["thu", "nhom_gio"]):
                 if len(nhom) < tham_so["so_show_toi_thieu"]:
                     continue
-                tho = ChiSoVuotTroi.trung_vi(nhom[chi_so]) - moc_chung
-                dieu_chinh = ChiSoVuotTroi.trung_vi(nhom["phan_du"])
+                tho = round(ChiSoVuotTroi.trung_vi(nhom[chi_so]) - moc_chung, 4)
+                dieu_chinh = round(ChiSoVuotTroi.trung_vi(nhom["phan_du"]), 4)
+                du_lon = tho >= tham_so["nguong_vuot_troi_tho"]
+                ty_le = round(dieu_chinh / tho * 100, 4) if du_lon else np.nan
                 dong.append({"thu": thu, "nhom_gio": int(gio), "chi_so": chi_so,
-                            "so_series": int(len(nhom)), "moc_chung": moc_chung,
-                            "vuot_troi_tho": tho, "vuot_troi_dieu_chinh": dieu_chinh,
-                            "ty_le_con_lai_pct": dieu_chinh / tho * 100 if tho > 0 else np.nan})
+                             "so_series": int(len(nhom)), "moc_chung": moc_chung,
+                             "vuot_troi_tho": tho, "vuot_troi_dieu_chinh": dieu_chinh,
+                             "ty_le_con_lai_pct": ty_le})
         cot = ["thu", "nhom_gio", "chi_so", "so_series", "moc_chung", "vuot_troi_tho",
             "vuot_troi_dieu_chinh", "ty_le_con_lai_pct"]
         bang = pd.DataFrame(dong, columns=cot)
