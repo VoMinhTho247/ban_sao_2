@@ -131,7 +131,7 @@ class ChiSoVuotTroi:
                              "vuot_troi_tho": tho, "vuot_troi_dieu_chinh": dieu_chinh,
                              "ty_le_con_lai_pct": ty_le})
         cot = ["thu", "nhom_gio", "chi_so", "so_series", "moc_chung", "vuot_troi_tho",
-            "vuot_troi_dieu_chinh", "ty_le_con_lai_pct"]
+               "vuot_troi_dieu_chinh", "ty_le_con_lai_pct"]
         bang = pd.DataFrame(dong, columns=cot)
         bang["_thu"] = bang["thu"].map(THU_TRONG_TUAN.index)
         return bang.sort_values(["chi_so", "_thu", "nhom_gio"]).drop(columns="_thu").reset_index(
@@ -491,8 +491,9 @@ def tra_loi_cau_hoi(df: pd.DataFrame) -> dict[str, object]:
         df: bang da lam sach.
 
     Tra ve:
-                Tu dien: so_series_phan_tich, so_khung_du_dieu_kien, moc_chung_diem, va voi moi chi so
-        (diem, so_phieu): khung tot nhat, muc vuot troi, so series cua khung (None neu khong co).
+        Tu dien gom: so_series_phan_tich, so_khung_du_dieu_kien, moc_chung_diem
+        va, voi moi chi so (diem, so_phieu), khung tot nhat, muc vuot troi,
+        so series cua khung (None neu khong co).
 
     Ngoai le:
         ThieuCotError: khi bang thieu cot can thiet.
