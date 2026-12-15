@@ -138,7 +138,6 @@ class ChiSoVuotTroi:
             drop=True)
 
 
-
 # ---------------------------------------------------------------- ham tien ich
 def _kiem_tra_cot(df: pd.DataFrame, cac_cot) -> None:
     """Bao ThieuCotError neu bang thieu cot nao trong cac_cot."""
@@ -157,7 +156,6 @@ def _thanh_danh_sach(gia_tri: object) -> list[str]:
     if isinstance(gia_tri, (list, tuple, np.ndarray)):
         return [str(x).strip() for x in gia_tri if str(x).strip() not in ("", "\\N", "nan")]
     return []
-
 
 
 NHAT_KY = logging.getLogger("chay.phan_tich")

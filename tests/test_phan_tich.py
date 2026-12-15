@@ -7,7 +7,6 @@ from khung_gio_tv.phan_tich import (ChiSoVuotTroi, _them_khung_gio, loc_pham_vi,
                                     tong_hop, tra_loi_cau_hoi)
 
 
-
 def _tao_bang_mau() -> pd.DataFrame:
     """30 series: 15 Drama/Cable diem 8.0 phat Chu nhat 22h, 15 Comedy/Broadcast diem 6.0
     phat thu Hai 20h. Them 3 dong phai bi loc (sai nuoc, sai loai, thieu diem)."""
