@@ -234,26 +234,71 @@ class BieuDoThoVaDieuChinh(BieuDo):
         return hinh
 
 
-def _ve_co_cau_mang(top: pd.DataFrame, khung: pd.DataFrame):
-    """h3: cot chong 100% ti le loai mang cua tung khung dan dau."""
-    dem = pd.crosstab([khung["thu"], khung["nhom_gio"]], khung["loai_mang"])
-    dem = dem.reindex(pd.MultiIndex.from_frame(top[["thu", "nhom_gio"]]))
-    ti_le = dem.div(dem.sum(axis=1), axis=0) * 100
-    hinh, truc = plt.subplots(figsize=(9, 0.5 * len(top) + 2))
-    y = np.arange(len(top))
-    trai = np.zeros(len(top))
-    for i, loai in enumerate(ti_le.columns):
-        rong = ti_le[loai].to_numpy()
-        truc.barh(y, rong, left=trai, color=MAU[i % len(MAU)], label=str(loai))
-        trai += rong
-    truc.set_yticks(y, top["ten"])
-    truc.invert_yaxis()
-    truc.set_xlim(0, 100)
-    truc.set_xlabel("Tỉ lệ series (%)")
-    truc.set_ylabel("Khung phát sóng")
-    truc.set_title(f"Cơ cấu loại mạng của {len(top)} khung dẫn đầu")
-    truc.legend(title="Loại mạng", loc="upper left", bbox_to_anchor=(1.01, 1))
-    return hinh
+class BieuDoCoCauMang(BieuDo):
+    """h3: co cau loai mang cua tung khung dan dau."""
+
+    def __init__(self, top: pd.DataFrame, khung: pd.DataFrame) -> None:
+        """Nhan du lieu can ve.
+
+        Tham so:
+            top: cac khung dan dau, co cot ten.
+            khung: moi dong la mot (series, thu, nhom_gio).
+
+        Tra ve:
+            None.
+
+        Ngoai le:
+            Khong co.
+        """
+        self._top = top
+        self._khung = khung
+
+    @property
+    def ten_tep(self) -> str:
+        """Ten tep png cua bieu do.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi ten tep.
+
+        Ngoai le:
+            Khong co.
+        """
+        return "h3_co_cau_mang.png"
+
+    def ve(self) -> plt.Figure:
+        """Ve cot chong 100 phan tram theo loai mang.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Doi tuong Figure.
+
+        Ngoai le:
+            Khong co.
+        """
+        top, khung = self._top, self._khung
+        dem = pd.crosstab([khung["thu"], khung["nhom_gio"]], khung["loai_mang"])
+        dem = dem.reindex(pd.MultiIndex.from_frame(top[["thu", "nhom_gio"]]))
+        ti_le = dem.div(dem.sum(axis=1), axis=0) * 100
+        hinh, truc = plt.subplots(figsize=(9, 0.5 * len(top) + 2))
+        y = np.arange(len(top))
+        trai = np.zeros(len(top))
+        for i, loai in enumerate(ti_le.columns):
+            rong = ti_le[loai].to_numpy()
+            truc.barh(y, rong, left=trai, color=MAU[i % len(MAU)], label=str(loai))
+            trai += rong
+        truc.set_yticks(y, top["ten"])
+        truc.invert_yaxis()
+        truc.set_xlim(0, 100)
+        truc.set_xlabel("Tỉ lệ series (%)")
+        truc.set_ylabel("Khung phát sóng")
+        truc.set_title(f"Cơ cấu loại mạng của {len(top)} khung dẫn đầu")
+        truc.legend(title="Loại mạng", loc="upper left", bbox_to_anchor=(1.01, 1))
+        return hinh
 
 
 def _ve_diem_theo_gio(khung: pd.DataFrame, toi_thieu: int):
@@ -331,10 +376,11 @@ def ve_bieu_do(df: pd.DataFrame, thu_muc_ra, cau_hinh: CauHinh | None = None) ->
     thu_muc_ra.mkdir(parents=True, exist_ok=True)
     h1 = BieuDoNhiet(bang, khung, toi_thieu)
     h2 = BieuDoThoVaDieuChinh(top)
+    h3 = BieuDoCoCauMang(top, khung)
     cac_hinh = (
         (h1.ten_tep, h1.ve),
         (h2.ten_tep, h2.ve),
-        ("h3_co_cau_mang.png", lambda: _ve_co_cau_mang(top, khung)),
+        (h3.ten_tep, h3.ve),
         ("h4_diem_theo_gio.png", lambda: _ve_diem_theo_gio(khung, toi_thieu)),
         ("h5_diem_va_so_phieu.png", lambda: _ve_diem_va_so_phieu(series, khung, top)),
     )
