@@ -301,29 +301,74 @@ class BieuDoCoCauMang(BieuDo):
         return hinh
 
 
-def _ve_diem_theo_gio(khung: pd.DataFrame, toi_thieu: int):
-    """h4: trung vi va dai Q1-Q3 theo gio, tach ngay thuong va cuoi tuan."""
-    du_lieu = khung.assign(cuoi_tuan=khung["thu"].isin(CUOI_TUAN))
-    # Series phat nhieu ngay chi tinh mot lan trong moi nhom ngay
-    du_lieu = du_lieu.drop_duplicates(["ma_tvmaze", "cuoi_tuan", "nhom_gio"])
-    dem = du_lieu.groupby(["cuoi_tuan", "nhom_gio"]).size()
-    cac_gio = sorted(dem[dem >= toi_thieu].index.get_level_values("nhom_gio").unique())
-    hinh, truc = plt.subplots(figsize=(10, 5))
-    for cuoi_tuan, ten, mau, dau in ((False, "Ngày thường (thứ 2–6)", MAU[0], "o"),
-                                     (True, "Cuối tuần (thứ 7, CN)", MAU[1], "s")):
-        nhom = du_lieu[du_lieu["cuoi_tuan"] == cuoi_tuan].groupby("nhom_gio")["diem_imdb"]
-        du = nhom.size() >= toi_thieu
-        q = {p: nhom.quantile(p).where(du).reindex(cac_gio).to_numpy(dtype=float)
-             for p in (0.25, 0.5, 0.75)}
-        truc.plot(cac_gio, q[0.5], color=mau, marker=dau, label=f"{ten}: trung vị")
-        truc.fill_between(cac_gio, q[0.25], q[0.75], color=mau, alpha=0.2,
-                          label=f"{ten}: Q1–Q3")
-    truc.set_xticks(cac_gio, [f"{g}h" for g in cac_gio])
-    truc.set_xlabel("Nhóm giờ phát sóng (giờ)")
-    truc.set_ylabel("Điểm IMDb (thang 10)")
-    truc.set_title(f"Điểm IMDb theo giờ phát (chỉ vẽ giờ có từ {toi_thieu} series)")
-    truc.legend(loc="upper left", bbox_to_anchor=(1.01, 1))
-    return hinh
+class BieuDoDiemTheoGio(BieuDo):
+    """h4: diem IMDb theo gio phat, tach ngay thuong va cuoi tuan."""
+
+    def __init__(self, khung: pd.DataFrame, toi_thieu: int) -> None:
+        """Nhan du lieu can ve.
+
+        Tham so:
+            khung: moi dong la mot (series, thu, nhom_gio).
+            toi_thieu: so series toi thieu de ve mot gio.
+
+        Tra ve:
+            None.
+
+        Ngoai le:
+            Khong co.
+        """
+        self._khung = khung
+        self._toi_thieu = toi_thieu
+
+    @property
+    def ten_tep(self) -> str:
+        """Ten tep png cua bieu do.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi ten tep.
+
+        Ngoai le:
+            Khong co.
+        """
+        return "h4_diem_theo_gio.png"
+
+    def ve(self) -> plt.Figure:
+        """Ve trung vi va dai Q1-Q3 theo gio.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Doi tuong Figure.
+
+        Ngoai le:
+            Khong co.
+        """
+        toi_thieu = self._toi_thieu
+        du_lieu = self._khung.assign(cuoi_tuan=self._khung["thu"].isin(CUOI_TUAN))
+        # Series phat nhieu ngay chi tinh mot lan trong moi nhom ngay
+        du_lieu = du_lieu.drop_duplicates(["ma_tvmaze", "cuoi_tuan", "nhom_gio"])
+        dem = du_lieu.groupby(["cuoi_tuan", "nhom_gio"]).size()
+        cac_gio = sorted(dem[dem >= toi_thieu].index.get_level_values("nhom_gio").unique())
+        hinh, truc = plt.subplots(figsize=(10, 5))
+        for cuoi_tuan, ten, mau, dau in ((False, "Ngày thường (thứ 2–6)", MAU[0], "o"),
+                                         (True, "Cuối tuần (thứ 7, CN)", MAU[1], "s")):
+            nhom = du_lieu[du_lieu["cuoi_tuan"] == cuoi_tuan].groupby("nhom_gio")["diem_imdb"]
+            du = nhom.size() >= toi_thieu
+            q = {p: nhom.quantile(p).where(du).reindex(cac_gio).to_numpy(dtype=float)
+                 for p in (0.25, 0.5, 0.75)}
+            truc.plot(cac_gio, q[0.5], color=mau, marker=dau, label=f"{ten}: trung vị")
+            truc.fill_between(cac_gio, q[0.25], q[0.75], color=mau, alpha=0.2,
+                              label=f"{ten}: Q1–Q3")
+        truc.set_xticks(cac_gio, [f"{g}h" for g in cac_gio])
+        truc.set_xlabel("Nhóm giờ phát sóng (giờ)")
+        truc.set_ylabel(f"Điểm IMDb (thang 10, trục bắt đầu từ {truc.get_ylim()[0]:.1f})")
+        truc.set_title(f"Điểm IMDb theo giờ phát (chỉ vẽ giờ có từ {toi_thieu} series)")
+        truc.legend(loc="upper left", bbox_to_anchor=(1.01, 1))
+        return hinh
 
 
 def _ve_diem_va_so_phieu(series: pd.DataFrame, khung: pd.DataFrame, top: pd.DataFrame):
@@ -377,11 +422,12 @@ def ve_bieu_do(df: pd.DataFrame, thu_muc_ra, cau_hinh: CauHinh | None = None) ->
     h1 = BieuDoNhiet(bang, khung, toi_thieu)
     h2 = BieuDoThoVaDieuChinh(top)
     h3 = BieuDoCoCauMang(top, khung)
+    h4 = BieuDoDiemTheoGio(khung, toi_thieu)
     cac_hinh = (
         (h1.ten_tep, h1.ve),
         (h2.ten_tep, h2.ve),
         (h3.ten_tep, h3.ve),
-        ("h4_diem_theo_gio.png", lambda: _ve_diem_theo_gio(khung, toi_thieu)),
+        (h4.ten_tep, h4.ve),
         ("h5_diem_va_so_phieu.png", lambda: _ve_diem_va_so_phieu(series, khung, top)),
     )
     return [_luu(ve(), thu_muc_ra, ten, cau_hinh.dpi) for ten, ve in cac_hinh]
