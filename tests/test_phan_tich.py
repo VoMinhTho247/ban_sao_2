@@ -29,30 +29,35 @@ def _tao_bang_mau() -> pd.DataFrame:
     return pd.concat([bang, sai], ignore_index=True)
 
 
-def test_trung_vi_co_trong_so_tinh_tay():
+def test_trung_vi_co_trong_so_tinh_tay() -> None:
+    """Trung vi co trong so khop ket qua tinh tay."""
     assert ChiSoVuotTroi.trung_vi_co_trong_so([7, 8, 9], [1, 0.5, 0.5]) == pytest.approx(7.5)
     assert ChiSoVuotTroi.trung_vi_co_trong_so([7, 8, 9], [0.5, 1 / 3, 1 / 3]) == pytest.approx(8.0)
 
 
-def test_trung_vi_co_trong_so_bien():
+def test_trung_vi_co_trong_so_bien() -> None:
+    """Trung vi co trong so xu ly dung cac truong hop bien."""
     assert pd.isna(ChiSoVuotTroi.trung_vi_co_trong_so([], []))
     with pytest.raises(LoiDuLieu):
         ChiSoVuotTroi.trung_vi_co_trong_so([1, 2], [1])
 
 
-def test_loc_pham_vi_nhat_ky_tinh_tay():
+def test_loc_pham_vi_nhat_ky_tinh_tay() -> None:
+    """Nhat ky loc ghi dung so dong vao, ra, bi loai."""
     da_loc, nhat_ky = loc_pham_vi(_tao_bang_mau(), CauHinh.mac_dinh())
     assert len(da_loc) == 30
     assert nhat_ky["ban_dau"] == 33 and nhat_ky["mang_dung_quoc_gia"] == 32
     assert nhat_ky["dung_loai_show"] == 31 and nhat_ky["co_diem_imdb"] == 30
 
 
-def test_loc_pham_vi_thieu_cot():
+def test_loc_pham_vi_thieu_cot() -> None:
+    """loc_pham_vi bao loi khi bang thieu cot can thiet."""
     with pytest.raises(ThieuCotError):
         loc_pham_vi(_tao_bang_mau().drop(columns="loai_mang"), CauHinh.mac_dinh())
 
 
-def test_tong_hop_tinh_tay():
+def test_tong_hop_tinh_tay() -> None:
+    """Tong hop theo khung khop ket qua tinh tay."""
     df = pd.DataFrame({"loai_mang": ["A", "A", "B"], "diem_imdb": [6.0, 8.0, 7.0],
                        "so_phieu": [100, 300, 50]})
     bang = tong_hop(df, ["loai_mang"]).set_index("loai_mang")
@@ -60,7 +65,8 @@ def test_tong_hop_tinh_tay():
     assert bang.loc["A", "so_phieu_trung_vi"] == 200
 
 
-def test_tong_hop_bien():
+def test_tong_hop_bien() -> None:
+    """Tong hop xu ly dung cac truong hop bien."""
     df = pd.DataFrame({"loai_mang": ["A"], "diem_imdb": [None], "so_phieu": [None]})
     assert pd.isna(tong_hop(df, ["loai_mang"]).loc[0, "diem_trung_vi"])
     assert tong_hop(df.iloc[0:0], ["loai_mang"]).empty
@@ -68,7 +74,8 @@ def test_tong_hop_bien():
         tong_hop(df, ["khong_co"])
 
 
-def test_tao_cac_bang_vuot_troi_tinh_tay():
+def test_tao_cac_bang_vuot_troi_tinh_tay() -> None:
+    """Cac bang vuot troi khop ket qua tinh tay."""
     bang = tao_cac_bang(_tao_bang_mau(), CauHinh.mac_dinh())
     vt = bang["vuot_troi_theo_khung"]
     diem = vt[vt["chi_so"] == "diem_imdb"].set_index("thu")
@@ -81,7 +88,8 @@ def test_tao_cac_bang_vuot_troi_tinh_tay():
                          "thong_ke_theo_the_loai", "vuot_troi_theo_khung"}
 
 
-def test_tra_loi_cau_hoi_khoa_va_bang_khong_bi_sua():
+def test_tra_loi_cau_hoi_khoa_va_bang_khong_bi_sua() -> None:
+    """tra_loi_cau_hoi tra du khoa va khong sua bang dau vao."""
     df = _tao_bang_mau()
     truoc = df.copy(deep=True)
     ket_qua = tra_loi_cau_hoi(df)
@@ -94,12 +102,13 @@ def test_tra_loi_cau_hoi_khoa_va_bang_khong_bi_sua():
     pd.testing.assert_frame_equal(df, truoc)
 
 
-def test_tra_loi_cau_hoi_khong_khung_nao_du_series():
+def test_tra_loi_cau_hoi_khong_khung_nao_du_series() -> None:
+    """Khong khung nao du series thi khung tot nhat la None."""
     ket_qua = tra_loi_cau_hoi(_tao_bang_mau().iloc[[0, 1, 20, 21]])
     assert ket_qua["khung_diem_tot_nhat"] is None and ket_qua["so_khung_du_dieu_kien"] == 0
 
 
-def test_them_khung_gio_tinh_tay():
+def test_them_khung_gio_tinh_tay() -> None:
     """Series 1 phat 21:30 Chu nhat va thu Hai, series 2 phat 22:00 Chu nhat."""
     df = pd.DataFrame({"ma_tvmaze": [1, 2], "gio_phat": ["21:30", "22:00"],
                        "cac_ngay_phat": [["Sunday", "Monday"], ["Sunday"]]})
@@ -108,7 +117,7 @@ def test_them_khung_gio_tinh_tay():
     assert cap == {(1, "Sunday", 21), (1, "Monday", 21), (2, "Sunday", 22)}
 
 
-def test_them_khung_gio_nhom_hai_gio_va_bo_trung():
+def test_them_khung_gio_nhom_hai_gio_va_bo_trung() -> None:
     """Nhom rong 2 gio: 21:30 vao nhom 20, 22:00 vao nhom 22; ngay lap chi tinh mot lan."""
     df = pd.DataFrame({"ma_tvmaze": [1, 2], "gio_phat": ["21:30", "22:00"],
                        "cac_ngay_phat": [["Sunday", "Sunday"], ["Sunday"]]})
@@ -123,7 +132,7 @@ def _series_mau(loai_mang, the_loai, diem):
                          "diem_imdb": diem})
 
 
-def test_phan_du_theo_the_loai_nhom_du_lon_tinh_tay():
+def test_phan_du_theo_the_loai_nhom_du_lon_tinh_tay() -> None:
     """4 series Drama/Cable diem 7, 8, 9, 10: trung vi nhom 8.5, phan du -1.5, -0.5, 0.5, 1.5."""
     series = _series_mau(["Cable"] * 4, [["Drama"]] * 4, [7.0, 8.0, 9.0, 10.0])
     phan_du = ChiSoVuotTroi(2).tinh_phan_du(series, "diem_imdb")
@@ -131,7 +140,7 @@ def test_phan_du_theo_the_loai_nhom_du_lon_tinh_tay():
     assert list(phan_du.index) == [1, 2, 3, 4]
 
 
-def test_phan_du_theo_the_loai_nhom_nho_lui_ve_loai_mang():
+def test_phan_du_theo_the_loai_nhom_nho_lui_ve_loai_mang() -> None:
     """Drama/Cable co 2 series (7, 9) -> trung vi 8. Comedy/Cable chi co 1 series (5) < nguong 2
     nen lui ve trung vi loai mang Cable = trung vi(7, 9, 5) = 7, phan du = 5 - 7 = -2."""
     series = _series_mau(["Cable"] * 3, [["Drama"], ["Drama"], ["Comedy"]], [7.0, 9.0, 5.0])
@@ -139,7 +148,8 @@ def test_phan_du_theo_the_loai_nhom_nho_lui_ve_loai_mang():
     assert list(phan_du) == pytest.approx([-1.0, 1.0, -2.0])
 
 
-def test_tong_hop_tham_so_theo_sai():
+def test_tong_hop_tham_so_theo_sai() -> None:
+    """Tham so tong hop theo sai khop ket qua tinh tay."""
     df = pd.DataFrame({"loai_mang": ["A"], "diem_imdb": [7.0], "so_phieu": [100],
                        "cac_ngay_phat": [["Sunday"]]})
     for theo in ([], "loai_mang", ["cac_ngay_phat"]):
