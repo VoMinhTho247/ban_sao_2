@@ -135,6 +135,21 @@ class CauHinh:
         return self._lay("phan_tich", "nguong_nhom_nho")
 
     @property
+    def nguong_vuot_troi_tho(self) -> float:
+        """Vuot troi tho tu muc nay tro len moi tinh ty le con lai.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Nguong lay tu cau_hinh.yaml.
+
+        Ngoai le:
+            LoiCauHinh: khi thieu khoa trong cau hinh.
+        """
+        return self._lay("phan_tich", "nguong_vuot_troi_tho")
+        
+    @property
     def so_khung_hien_thi(self) -> int:
         """So khung gio hien thi tren cac bieu do xep hang."""
         return self._lay("bieu_do", "so_khung_hien_thi")
@@ -149,6 +164,7 @@ class CauHinh:
             "do_rong_nhom_gio": self.do_rong_nhom_gio,
             "so_show_toi_thieu": self.so_show_toi_thieu,
             "nguong_nhom_nho": self.nguong_nhom_nho,
+            "nguong_vuot_troi_tho": self.nguong_vuot_troi_tho,
             "nguong_so_phieu": self.nguong_so_phieu,
             "seed": self.seed,
         }

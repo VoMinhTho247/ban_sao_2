@@ -35,6 +35,7 @@ phan_tich:
   do_rong_nhom_gio: 1                         # do rong moi nhom gio phat (gio), tu 1 den 24
   so_show_toi_thieu: 15                       # khung (thu, nhom_gio) can it nhat tung nay series
   nguong_nhom_nho: 5                          # nhom (the loai x loai mang) nho hon thi lui ve nhom lon hon
+  nguong_vuot_troi_tho: 0.05
   nguong_so_phieu: 100                        # tu muc nay tro len moi coi la diem dang tin
   quoc_gia_mang: United States                # chi phan tich cac mang cua nuoc nay
   loai_show: Scripted                         # chi phan tich cac show co kich ban
