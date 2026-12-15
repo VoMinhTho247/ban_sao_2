@@ -87,7 +87,7 @@ def test_tra_loi_cau_hoi_khoa_va_bang_khong_bi_sua():
     truoc = df.copy(deep=True)
     ket_qua = tra_loi_cau_hoi(df)
     assert ket_qua["so_series_phan_tich"] == 30 and ket_qua["so_khung_du_dieu_kien"] == 2
-    assert ket_qua["khung_diem_tot_nhat"]["thu"] in ("Sunday", "Monday")
+    assert ket_qua["khung_diem_tot_nhat"].split()[0] in ("Sunday", "Monday")
     assert ket_qua["moc_chung_diem"] == pytest.approx(7.0)
     pd.testing.assert_frame_equal(df, truoc)
 

@@ -438,26 +438,29 @@ class PhanTichKhungGio:
         return f"PhanTichKhungGio(so_show_toi_thieu={self.so_show_toi_thieu})"
 
     @staticmethod
-    def _tot_nhat(bang: pd.DataFrame, chi_so: str) -> dict | None:
+    def _tot_nhat(bang: pd.DataFrame, chi_so: str, ten: str) -> dict[str, object]:
         """Lay khung co vuot troi dieu chinh cao nhat theo mot chi so.
 
         Tham so:
             bang: bang vuot troi theo khung.
             chi_so: ten chi so can xet.
+            ten: phan ten dung de dat khoa ket qua.
 
         Tra ve:
-            Tu dien mo ta khung, hoac None neu khong co khung nao.
+            Tu dien 3 khoa: khung, muc vuot troi, so series (None neu khong co khung nao).
 
         Ngoai le:
             Khong co.
         """
+        khoa = (f"khung_{ten}_tot_nhat", f"vuot_troi_{ten}_tot_nhat",
+                f"so_series_khung_{ten}_tot_nhat")
         phan = bang[bang["chi_so"] == chi_so]
         if phan.empty:
-            return None
+            return dict.fromkeys(khoa)
         dong = phan.sort_values(["vuot_troi_dieu_chinh", "so_series"], ascending=False).iloc[0]
-        return {"thu": str(dong["thu"]), "nhom_gio": int(dong["nhom_gio"]),
-                "vuot_troi_dieu_chinh": round(float(dong["vuot_troi_dieu_chinh"]), 4),
-                "so_series": int(dong["so_series"])}
+        gia_tri = (f"{dong['thu']} {int(dong['nhom_gio'])}h",
+                   round(float(dong["vuot_troi_dieu_chinh"]), 4), int(dong["so_series"]))
+        return dict(zip(khoa, gia_tri))
 
     def tra_loi(self, df: pd.DataFrame) -> dict[str, object]:
         """Loc du lieu, tinh bang vuot troi va chon khung tot nhat.
@@ -478,8 +481,8 @@ class PhanTichKhungGio:
             "so_khung_du_dieu_kien": int(len(bang[bang["chi_so"] == CHI_SO[0]])),
             "moc_chung_diem": round(self._chi_so.trung_vi(series["diem_imdb"]), 4)
             if len(series) else None,
-            "khung_diem_tot_nhat": self._tot_nhat(bang, "diem_imdb"),
-            "khung_so_phieu_tot_nhat": self._tot_nhat(bang, "log_so_phieu"),
+            **self._tot_nhat(bang, "diem_imdb", "diem"),
+            **self._tot_nhat(bang, "log_so_phieu", "so_phieu"),
         }
 
 
@@ -490,9 +493,8 @@ def tra_loi_cau_hoi(df: pd.DataFrame) -> dict[str, object]:
         df: bang da lam sach.
 
     Tra ve:
-        Tu dien: so_series_phan_tich, so_khung_du_dieu_kien, moc_chung_diem, khung_diem_tot_nhat,
-        khung_so_phieu_tot_nhat (moi khung la dict thu, nhom_gio, vuot_troi_dieu_chinh, so_series;
-        None neu khong co khung nao du so series).
+                Tu dien: so_series_phan_tich, so_khung_du_dieu_kien, moc_chung_diem, va voi moi chi so
+        (diem, so_phieu): khung tot nhat, muc vuot troi, so series cua khung (None neu khong co).
 
     Ngoai le:
         ThieuCotError: khi bang thieu cot can thiet.
