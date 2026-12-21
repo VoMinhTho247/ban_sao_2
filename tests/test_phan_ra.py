@@ -102,3 +102,14 @@ def test_tao_cac_bang_phan_ra():
     bang = tao_cac_bang(_tao_bang_hai_nua([9.0, 8.0, 7.0]), CauHinh.mac_dinh())
     assert set(bang) == {"phan_ra_theo_khung", "on_dinh_hai_nua"}
     assert len(bang["phan_ra_theo_khung"]) == 3
+
+def test_phan_ra_theo_khung_chenh_lech_nho_de_trong_ty_le():
+    series = pd.DataFrame({"ma_tvmaze": [1, 2, 3, 4], "loai_mang": ["A", "A", "B", "B"],
+                           "diem_imdb": [7.0, 7.0, 7.2, 7.2]})
+    khung = pd.DataFrame({"ma_tvmaze": [1, 2, 3, 3, 4],
+                          "thu": ["Sunday"] * 3 + ["Monday"] * 2,
+                          "nhom_gio": [21, 21, 21, 20, 20]})
+    bang = phan_ra_theo_khung(series, khung, "diem_imdb", 1, nguong_chenh_lech=0.05)
+    bang = bang.set_index("thu")
+    assert pd.isna(bang.loc["Sunday", "ty_le_co_cau_pct"])
+    assert bang.loc["Monday", "ty_le_co_cau_pct"] == pytest.approx(100.0)
