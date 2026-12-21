@@ -30,6 +30,7 @@ from khung_gio_tv.nap import (BoGhepBang, BoNapCoBanImdb, BoNapDiemImdb,  # noqa
 logging.getLogger("chay").addHandler(logging.NullHandler())
 
 CAC_GIAI_DOAN = ("nap", "lam-sach", "phan-tich", "bieu-do")
+MO_DUN_TAO_BANG = ("phan_tich", "phan_ra")   # moi mo-dun co ham tao_cac_bang(df, cau_hinh)
 TEN_TEP_DA_GHEP = "da_ghep.pkl"      # ket qua giai doan nap, nam trong thu muc trung gian
 TEN_TEP_DA_SACH = "bang_sach.pkl"    # ket qua giai doan lam-sach, nam trong thu muc da xu ly
 
@@ -106,15 +107,16 @@ class DieuPhoi:
     def _giai_doan_phan_tich(self) -> None:
         tra_loi_cau_hoi = self._lay_ham("phan_tich", "tra_loi_cau_hoi")
         sach = self._bang_dau_vao("thu_muc_da_xu_ly", TEN_TEP_DA_SACH, "lam-sach")
-        tao_cac_bang = self._lay_ham("phan_tich", "tao_cac_bang")
+        cac_ham_tao_bang = [self._lay_ham(mo_dun, "tao_cac_bang") for mo_dun in MO_DUN_TAO_BANG]
         ket_qua = self._goi(tra_loi_cau_hoi, sach)
         self.nhat_ky.info("phan tich: cac khoa ket qua %s", list(ket_qua))
         self.tom_tat["ket_qua"] = ket_qua
         thu_muc_bang = self.cau_hinh.duong_dan("thu_muc_bang")
         thu_muc_bang.mkdir(parents=True, exist_ok=True)
-        for ten, bang in self._goi(tao_cac_bang, sach).items():
-            bang.to_csv(thu_muc_bang / f"{ten}.csv", index=False, encoding="utf-8")
-            self.nhat_ky.info("bang %s: %d dong", ten, len(bang))
+        for tao_cac_bang in cac_ham_tao_bang:
+            for ten, bang in self._goi(tao_cac_bang, sach).items():
+                bang.to_csv(thu_muc_bang / f"{ten}.csv", index=False, encoding="utf-8")
+                self.nhat_ky.info("bang %s: %d dong", ten, len(bang))
 
     def _giai_doan_bieu_do(self) -> None:
         ve_bieu_do = self._lay_ham("bieu_do", "ve_bieu_do")
