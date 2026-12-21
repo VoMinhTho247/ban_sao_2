@@ -95,7 +95,7 @@ def do_on_dinh_hai_nua(series: pd.DataFrame, khung: pd.DataFrame, tham_so: dict,
     chung = ket_qua[0].index.intersection(ket_qua[1].index)
     tuong_quan = None
     if len(chung) >= 3:
-        gia_tri = ket_qua[0][chung].corr(ket_qua[1][chung], method="spearman")
+        gia_tri = ket_qua[0][chung].rank().corr(ket_qua[1][chung].rank())
         tuong_quan = None if pd.isna(gia_tri) else float(gia_tri)
     top3 = [set(k.sort_values(ascending=False).head(3).index) for k in ket_qua]
     return {"nam_chia": int(nam_chia), "so_khung_chung": int(len(chung)),
