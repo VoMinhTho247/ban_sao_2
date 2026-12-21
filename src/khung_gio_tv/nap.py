@@ -229,6 +229,23 @@ class BoGhepBang:
     def __repr__(self) -> str:
         return f"BoGhepBang({self.bo_tvmaze!r}, {self.bo_co_ban!r}, {self.bo_diem!r})"
 
+    @staticmethod
+    def _bo_so_0_thua(ma: pd.Series, ma_that: set[str]) -> tuple[pd.Series, int]:
+        """Bo mot so 0 thua o dau ma IMDb cua TVmaze.
+
+        Tham so:
+            ma: cot ma_imdb cua TVmaze.
+            ma_that: tap ma IMDb co that trong title.ratings va title.basics.
+
+        Tra ve:
+            Cot ma da sua, va so ma duoc sua. Chi sua ma co dang tt0 + 7 chu so
+            khi ma sau khi bo so 0 co trong ma_that.
+        """
+        nghi = ma.fillna("").str.fullmatch(r"tt0\d{7}").astype(bool)
+        da_sua = "tt" + ma.str[3:]
+        sua = nghi & da_sua.isin(ma_that)
+        return ma.mask(sua, da_sua), int(sua.sum())
+
 
 # ------------------------------------------------------------------ ham cong khai
 def _chon_bo_nap(duong_dan: Path) -> BoNapDuLieu:
