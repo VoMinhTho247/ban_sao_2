@@ -3,9 +3,8 @@ import pytest
 
 from khung_gio_tv.cau_hinh import CauHinh
 from khung_gio_tv.lop_co_so import LoiDuLieu, ThieuCotError
-from khung_gio_tv.phan_tich import (ChiSoVuotTroi, _them_khung_gio, loc_pham_vi, tao_cac_bang,
-                                    tong_hop, tra_loi_cau_hoi)
-
+from khung_gio_tv.phan_tich import (BoLocPhamVi, ChiSoVuotTroi, _them_khung_gio, loc_pham_vi,
+                                    tao_cac_bang, tong_hop, tra_loi_cau_hoi)
 
 
 def _tao_bang_mau() -> pd.DataFrame:
@@ -82,12 +81,28 @@ def test_tao_cac_bang_vuot_troi_tinh_tay():
                          "thong_ke_theo_the_loai", "vuot_troi_theo_khung"}
 
 
-def test_tra_loi_cau_hoi_khoa_va_bang_khong_bi_sua():
+def _bang_mau_hai_khung_chenh_lech() -> pd.DataFrame:
+    """30 series cung Drama/Cable: 15 diem 9.0 phat Chu nhat 22h, 15 diem 7.0 phat thu Hai 20h."""
+    df = _tao_bang_mau().iloc[:30].copy()
+    df["loai_mang"] = "Cable"
+    df["the_loai_tvmaze"] = [["Drama"] for _ in range(30)]
+    df["diem_imdb"] = [9.0] * 15 + [7.0] * 15
+    return df
+
+
+def test_tra_loi_cau_hoi_chon_dung_khung_tot_nhat():
+    ket_qua = tra_loi_cau_hoi(_bang_mau_hai_khung_chenh_lech())
+    assert ket_qua["khung_diem_tot_nhat"] == "Sunday 22h"
+    assert ket_qua["vuot_troi_diem_tot_nhat"] == pytest.approx(1.0)
+    assert ket_qua["so_series_khung_diem_tot_nhat"] == 15
+    assert ket_qua["moc_chung_diem"] == pytest.approx(8.0)
+
+
+def test_tra_loi_cau_hoi_khong_sua_bang_dau_vao():
     df = _tao_bang_mau()
     truoc = df.copy(deep=True)
     ket_qua = tra_loi_cau_hoi(df)
     assert ket_qua["so_series_phan_tich"] == 30 and ket_qua["so_khung_du_dieu_kien"] == 2
-    assert ket_qua["khung_diem_tot_nhat"].split()[0] in ("Sunday", "Monday")
     assert ket_qua["moc_chung_diem"] == pytest.approx(7.0)
     pd.testing.assert_frame_equal(df, truoc)
 
@@ -143,3 +158,32 @@ def test_tong_hop_tham_so_theo_sai():
     for theo in ([], "loai_mang", ["cac_ngay_phat"]):
         with pytest.raises(LoiDuLieu):
             tong_hop(df, theo)
+
+
+def test_bo_loc_pham_vi_loc_giu_dung_series():
+    bang = pd.DataFrame({
+        "ma_tvmaze": [1, 2],
+        "quoc_gia_mang": ["United States", "United Kingdom"],
+        "loai_show": "Scripted",
+        "ngay_cong_chieu": pd.Timestamp("2015-01-01"),
+        "diem_imdb": 8.0,
+        "so_phieu": 1000,
+        "gio_phat": "21:00",
+        "cac_ngay_phat": [["Sunday"], ["Sunday"]],
+        "loai_mang": "Cable",
+    })
+    da_loc, nhat_ky = BoLocPhamVi().loc(bang)
+    assert da_loc["ma_tvmaze"].tolist() == [1]
+    assert nhat_ky["ban_dau"] == 2
+    assert nhat_ky["mang_dung_quoc_gia"] == 1
+
+
+def test_tra_loi_cau_hoi_thieu_cot_bao_loi():
+    with pytest.raises(ThieuCotError):
+        tra_loi_cau_hoi(_tao_bang_mau().drop(columns="diem_imdb"))
+
+
+def test_tra_loi_cau_hoi_bang_rong_khong_co_khung_tot_nhat():
+    ket_qua = tra_loi_cau_hoi(_tao_bang_mau().iloc[0:0])
+    assert ket_qua["so_series_phan_tich"] == 0
+    assert ket_qua["khung_diem_tot_nhat"] is None
