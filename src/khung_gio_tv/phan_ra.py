@@ -4,7 +4,7 @@ import pandas as pd
 
 from .cau_hinh import CauHinh
 from .lop_co_so import ThieuCotError
-from .phan_tich import _bang_khung, _chuan_bi, _kiem_tra_cot, THU_TRONG_TUAN
+from .phan_tich import THU_TRONG_TUAN, ChiSoVuotTroi, _chuan_bi, _kiem_tra_cot
 
 COT_NHOM_CO_CAU = "loai_mang"
 CHI_SO_PHAN_RA = "diem_imdb"
@@ -89,7 +89,8 @@ def do_on_dinh_hai_nua(series: pd.DataFrame, khung: pd.DataFrame, tham_so: dict,
         if series_nua.empty or khung_nua.empty:
             ket_qua.append(pd.Series(dtype=float))
             continue
-        bang = _bang_khung(series_nua, khung_nua, tham_so)
+        tinh = ChiSoVuotTroi(tham_so["nguong_nhom_nho"])
+        bang = tinh.bang_khung(series_nua, khung_nua, tham_so)
         bang = bang[bang["chi_so"] == chi_so]
         ket_qua.append(bang.set_index(["thu", "nhom_gio"])["vuot_troi_dieu_chinh"])
     chung = ket_qua[0].index.intersection(ket_qua[1].index)
