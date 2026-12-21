@@ -11,7 +11,8 @@ CHI_SO_PHAN_RA = "diem_imdb"
 
 
 def phan_ra_theo_khung(series: pd.DataFrame, khung: pd.DataFrame, cot_gia_tri: str,
-                       so_show_toi_thieu: int, cot_nhom: str = COT_NHOM_CO_CAU) -> pd.DataFrame:
+                       so_show_toi_thieu: int, cot_nhom: str = COT_NHOM_CO_CAU,
+                       nguong_chenh_lech: float = 0.0) -> pd.DataFrame:
     """Tach chenh lech trung binh cua tung khung so voi toan bo thanh hai phan.
 
     Chenh lech = hieu ung co cau (khung co nhieu series thuoc nhom co diem cao hon)
@@ -27,7 +28,8 @@ def phan_ra_theo_khung(series: pd.DataFrame, khung: pd.DataFrame, cot_gia_tri: s
 
     Tra ve:
         Bang: thu, nhom_gio, so_series, chenh_lech_tb, hieu_ung_co_cau,
-        hieu_ung_trong_nhom, ty_le_co_cau_pct (de trong khi chenh lech bang 0).
+        hieu_ung_trong_nhom, ty_le_co_cau_pct (de trong khi chenh lech nho hon nguong).
+        nguong_chenh_lech: chenh lech trung binh nho hon nguong nay thi de trong ty le.
 
     Ngoai le:
         ThieuCotError: khi thieu cot can thiet.
@@ -50,10 +52,11 @@ def phan_ra_theo_khung(series: pd.DataFrame, khung: pd.DataFrame, cot_gia_tri: s
         co_cau = float(((ty_trong_khung - ty_trong_chung) * tb_chung_nhom).sum())
         trong_nhom = float((ty_trong_khung * (tb_khung_nhom - tb_chung_nhom)).fillna(0).sum())
         chenh_lech = float(gia_tri[ma].mean() - tb_chung)
+        du_lon = chenh_lech != 0 and abs(chenh_lech) >= nguong_chenh_lech
         dong.append({"thu": thu, "nhom_gio": int(gio), "so_series": int(len(ma)),
                      "chenh_lech_tb": chenh_lech, "hieu_ung_co_cau": co_cau,
                      "hieu_ung_trong_nhom": trong_nhom,
-                     "ty_le_co_cau_pct": co_cau / chenh_lech * 100 if chenh_lech != 0 else np.nan})
+                     "ty_le_co_cau_pct": co_cau / chenh_lech * 100 if du_lon else np.nan})
     cot = ["thu", "nhom_gio", "so_series", "chenh_lech_tb", "hieu_ung_co_cau",
            "hieu_ung_trong_nhom", "ty_le_co_cau_pct"]
     bang = pd.DataFrame(dong, columns=cot)
@@ -120,6 +123,8 @@ def tao_cac_bang(df: pd.DataFrame, cau_hinh: CauHinh | None = None) -> dict[str,
     on_dinh = do_on_dinh_hai_nua(series, khung, tham_so)
     return {
         "phan_ra_theo_khung": phan_ra_theo_khung(
-            series, khung, CHI_SO_PHAN_RA, tham_so["so_show_toi_thieu"]),
-        "on_dinh_hai_nua": pd.DataFrame([on_dinh]),
+            series, khung, CHI_SO_PHAN_RA, tham_so["so_show_toi_thieu"],
+            nguong_chenh_lech=tham_so["nguong_vuot_troi_tho"]).round(4),
+        "on_dinh_hai_nua": pd.DataFrame([on_dinh]).round(4),
     }
+
