@@ -4,9 +4,8 @@
 # Thong tin ghi vao ket_qua/tom_tat.json (de bai muc 5.4). Hay dien dung thong tin nhom.
 du_an:
   nhom: "11"
-  thanh_vien: ["MSSV_THANH_VIEN_1", "MSSV_THANH_VIEN_2", "MSSV_THANH_VIEN_3"]
-  cau_hoi: "DAN NGUYEN VAN CAU HOI PHAN TICH DA DUOC DUYET VAO DAY"
-
+  thanh_vien: ["25280045", "25280127", "25280124"]
+  cau_hoi: "Phân tích khung ngày–giờ phát sóng ăn khách nhất của series scripted trên truyền hình Mỹ, giai đoạn 2000–2025, qua điểm và số phiếu bầu IMDb"
 # Cac nguon du lieu. "khoa" tro toi muc tuong ung trong "duong_dan" ben duoi.
 nguon_du_lieu:
   - {ten: "TVmaze: danh sach show (REST API)", loai: json, khoa: tvmaze}
