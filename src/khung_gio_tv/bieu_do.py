@@ -14,7 +14,7 @@ import pandas as pd  # noqa: E402
 from .cau_hinh import CauHinh  # noqa: E402
 from .lop_co_so import LoiDuLieu  # noqa: E402
 from .phan_tich import (THU_TRONG_TUAN, ChiSoVuotTroi, _chuan_bi,  # noqa: E402
-                        _thanh_danh_sach, loc_pham_vi)
+                        loc_pham_vi)
 
 TEN_THU = dict(zip(THU_TRONG_TUAN, ("Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6",
                                     "Thứ 7", "Chủ nhật")))
@@ -28,7 +28,7 @@ def _ten_khung(thu: str, gio: int) -> str:
     return f"{TEN_THU[thu]} {gio}h"
 
 
-def _luu(hinh, thu_muc_ra: Path, ten: str, dpi: int) -> Path:
+def _luu(hinh: plt.Figure, thu_muc_ra: Path, ten: str, dpi: int) -> Path:
     """Luu hinh thanh png trong thu_muc_ra roi dong hinh."""
     tep = thu_muc_ra / ten
     try:
