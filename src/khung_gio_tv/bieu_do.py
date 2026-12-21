@@ -21,6 +21,32 @@ TEN_THU = dict(zip(THU_TRONG_TUAN, ("Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", 
 CUOI_TUAN = ("Saturday", "Sunday")
 # Bang mau Okabe-Ito, than thien voi nguoi mu mau
 MAU = ("#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9", "#D55E00", "#F0E442", "#999999")
+MAU_NHAN = "#D55E00"  # mau nhan manh khung dan dau theo so phieu
+MAU_NEN = "#BDBDBD"
+NGUON = "Nguồn: TVmaze và IMDb; series scripted trên truyền hình Mỹ."
+KIEU = {"axes.facecolor": "#FBFAF7", "axes.spines.top": False, "axes.spines.right": False,
+        "axes.titlesize": 13, "axes.titleweight": "bold", "axes.titlepad": 12,
+        "axes.axisbelow": True, "grid.linestyle": "--", "grid.alpha": 0.5,
+        "legend.frameon": False}
+
+
+def _nhan_manh_truc(truc: plt.Axes, ten: str) -> None:
+    """To dam va doi mau nhan truc tung cua khung can nhan manh.
+
+    Tham so:
+        truc: o ve co nhan truc tung la ten khung.
+        ten: ten khung can nhan manh.
+
+    Tra ve:
+        None.
+
+    Ngoai le:
+        Khong co.
+    """
+    for nhan in truc.get_yticklabels():
+        if nhan.get_text() == ten:
+            nhan.set_color(MAU_NHAN)
+            nhan.set_fontweight("bold")
 
 
 def _ten_khung(thu: str, gio: int) -> str:
@@ -32,6 +58,7 @@ def _luu(hinh: plt.Figure, thu_muc_ra: Path, ten: str, dpi: int) -> Path:
     """Luu hinh thanh png trong thu_muc_ra roi dong hinh."""
     tep = thu_muc_ra / ten
     try:
+        hinh.text(0.01, -0.02, NGUON, fontsize=8, color="#555555")
         hinh.savefig(tep, dpi=dpi, bbox_inches="tight")
     finally:
         plt.close(hinh)
@@ -96,10 +123,12 @@ class BieuDo(ABC):
 class BieuDoNhiet(BieuDo):
     """h1: heatmap vuot troi dieu chinh theo thu va nhom gio."""
 
-    def __init__(self, bang: pd.DataFrame, khung: pd.DataFrame, toi_thieu: int) -> None:
+    def __init__(self, bang: pd.DataFrame, khung: pd.DataFrame, toi_thieu: int,
+                 noi_bat: tuple[str, int]) -> None:
         """Nhan du lieu can ve.
 
         Tham so:
+            noi_bat: (thu, nhom_gio) dan dau theo so phieu.
             bang: bang vuot troi theo khung cua diem IMDb.
             khung: moi dong la mot (series, thu, nhom_gio).
             toi_thieu: so series toi thieu cua mot khung.
@@ -113,6 +142,7 @@ class BieuDoNhiet(BieuDo):
         self._bang = bang
         self._khung = khung
         self._toi_thieu = toi_thieu
+        self._noi_bat = noi_bat
 
     @property
     def ten_tep(self) -> str:
@@ -149,7 +179,7 @@ class BieuDoNhiet(BieuDo):
                    .reindex(index=THU_TRONG_TUAN, columns=cac_gio).to_numpy(dtype=float))
         bien = max(float(np.nanmax(np.abs(gia_tri))), 0.1)  # thang mau doi xung quanh 0
 
-        hinh, truc = plt.subplots(figsize=(max(8, 0.65 * len(cac_gio) + 3), 5))
+        hinh, truc = plt.subplots(figsize=(max(9, 1.1 * len(cac_gio) + 3), 6))
         bang_mau = plt.get_cmap("RdBu_r").with_extremes(bad="#CCCCCC")
         anh = truc.imshow(np.ma.masked_invalid(gia_tri), cmap=bang_mau, vmin=-bien, vmax=bien,
                           aspect="auto")
@@ -158,15 +188,21 @@ class BieuDoNhiet(BieuDo):
                 n = int(so_series.loc[thu, gio])
                 if n:
                     dam = abs(gia_tri[i, j]) > 0.6 * bien  # NaN cho ket qua False
-                    truc.text(j, i, str(n), ha="center", va="center", fontsize=8,
+                    chu = str(n) if np.isnan(gia_tri[i, j]) else f"{gia_tri[i, j]:+.2f}\n{n}"
+                    truc.text(j, i, chu, ha="center", va="center", fontsize=8,
                               color="white" if dam else "black")
         truc.set_xticks(range(len(cac_gio)), [f"{g}h" for g in cac_gio])
         truc.set_yticks(range(len(THU_TRONG_TUAN)), [TEN_THU[t] for t in THU_TRONG_TUAN])
         truc.set_xlabel("Nhóm giờ phát sóng (giờ)")
         truc.set_ylabel("Thứ trong tuần")
-        truc.set_title("Điểm IMDb vượt trội sau điều chỉnh theo khung\n"
-                       f"Số trong ô: số series; ô xám: dưới {self._toi_thieu} series; "
-                       "ẩn các giờ không khung nào đủ")
+        thu_nb, gio_nb = self._noi_bat
+        if gio_nb in cac_gio:
+            truc.add_patch(plt.Rectangle(
+                (cac_gio.index(gio_nb) - 0.5, THU_TRONG_TUAN.index(thu_nb) - 0.5), 1, 1,
+                fill=False, edgecolor="black", linewidth=3))
+        truc.set_title(f"Điểm sau điều chỉnh; ô viền đậm ({_ten_khung(thu_nb, gio_nb)}) "
+                       "dẫn đầu về số phiếu\n"
+                       f"Trong ô: điểm vượt trội và số series; xám: dưới {self._toi_thieu}")
         hinh.colorbar(anh, ax=truc, label="Vượt trội điều chỉnh (điểm IMDb)")
         return hinh
 
@@ -174,10 +210,11 @@ class BieuDoNhiet(BieuDo):
 class BieuDoThoVaDieuChinh(BieuDo):
     """h2: so sanh vuot troi tho va da dieu chinh cua cac khung dan dau."""
 
-    def __init__(self, top: pd.DataFrame) -> None:
+    def __init__(self, top: pd.DataFrame, noi_bat: tuple[str, int]) -> None:
         """Nhan du lieu can ve.
 
         Tham so:
+            noi_bat: (thu, nhom_gio) dan dau theo so phieu.
             top: cac khung dan dau, co cot ten.
 
         Tra ve:
@@ -187,6 +224,7 @@ class BieuDoThoVaDieuChinh(BieuDo):
             Khong co.
         """
         self._top = top
+        self._noi_bat = noi_bat
 
     @property
     def ten_tep(self) -> str:
@@ -216,20 +254,25 @@ class BieuDoThoVaDieuChinh(BieuDo):
             Khong co.
         """
         top = self._top
-        hinh, truc = plt.subplots(figsize=(9, 0.5 * len(top) + 2))
+        hinh, truc = plt.subplots(figsize=(10, 0.6 * len(top) + 2))
         y = np.arange(len(top))
-        truc.hlines(y, top["vuot_troi_tho"], top["vuot_troi_dieu_chinh"], color="#999999")
+        truc.hlines(y, top["vuot_troi_tho"], top["vuot_troi_dieu_chinh"], color=MAU_NEN, linewidth=3)
         truc.scatter(top["vuot_troi_tho"], y, s=170, facecolors="none",
                      edgecolors=MAU[1], linewidths=2, label="Thô", zorder=3)
         truc.scatter(top["vuot_troi_dieu_chinh"], y, color=MAU[0], s=45, marker="D",
                      label="Đã điều chỉnh", zorder=3)
         truc.axvline(0, color="black", linewidth=1, linestyle="--")
+        for i, v in enumerate(top["vuot_troi_dieu_chinh"]):
+            truc.annotate(f"{v:+.2f}", (v, i), xytext=(0, 8), textcoords="offset points",
+                          ha="center", fontsize=9, color=MAU[0])
         truc.set_yticks(y, top["ten"])
+        _nhan_manh_truc(truc, _ten_khung(*self._noi_bat))
+        truc.grid(axis="x")
+        truc.margins(y=0.08)
         truc.invert_yaxis()
         truc.set_xlabel("Vượt trội so với mốc chung (điểm IMDb)")
         truc.set_ylabel("Khung phát sóng")
-        truc.set_title(f"{len(top)} khung có vượt trội điều chỉnh cao nhất: "
-                       "thô so với điều chỉnh")
+        truc.set_title(f"Sau điều chỉnh, {top['ten'].iloc[0]} có điểm vượt trội cao nhất")
         truc.legend(loc="upper left", bbox_to_anchor=(1.01, 1))
         return hinh
 
@@ -237,10 +280,12 @@ class BieuDoThoVaDieuChinh(BieuDo):
 class BieuDoCoCauMang(BieuDo):
     """h3: co cau loai mang cua tung khung dan dau."""
 
-    def __init__(self, top: pd.DataFrame, khung: pd.DataFrame) -> None:
+    def __init__(self, top: pd.DataFrame, khung: pd.DataFrame,
+                 noi_bat: tuple[str, int]) -> None:
         """Nhan du lieu can ve.
 
         Tham so:
+            noi_bat: (thu, nhom_gio) dan dau theo so phieu.
             top: cac khung dan dau, co cot ten.
             khung: moi dong la mot (series, thu, nhom_gio).
 
@@ -252,6 +297,7 @@ class BieuDoCoCauMang(BieuDo):
         """
         self._top = top
         self._khung = khung
+        self._noi_bat = noi_bat
 
     @property
     def ten_tep(self) -> str:
@@ -284,19 +330,25 @@ class BieuDoCoCauMang(BieuDo):
         dem = pd.crosstab([khung["thu"], khung["nhom_gio"]], khung["loai_mang"])
         dem = dem.reindex(pd.MultiIndex.from_frame(top[["thu", "nhom_gio"]]))
         ti_le = dem.div(dem.sum(axis=1), axis=0) * 100
-        hinh, truc = plt.subplots(figsize=(9, 0.5 * len(top) + 2))
+        hinh, truc = plt.subplots(figsize=(10, 0.6 * len(top) + 2))
         y = np.arange(len(top))
         trai = np.zeros(len(top))
         for i, loai in enumerate(ti_le.columns):
             rong = ti_le[loai].to_numpy()
-            truc.barh(y, rong, left=trai, color=MAU[i % len(MAU)], label=str(loai))
+            truc.barh(y, rong, left=trai, color=MAU[i % len(MAU)], label=str(loai),
+                      edgecolor="white")
+            for j, v in enumerate(rong):
+                if v >= 8:
+                    truc.text(trai[j] + v / 2, j, f"{v:.0f}%", ha="center", va="center",
+                              fontsize=9, color="white" if i % len(MAU) == 0 else "black")
             trai += rong
         truc.set_yticks(y, top["ten"])
+        _nhan_manh_truc(truc, _ten_khung(*self._noi_bat))
         truc.invert_yaxis()
         truc.set_xlim(0, 100)
         truc.set_xlabel("Tỉ lệ series (%)")
         truc.set_ylabel("Khung phát sóng")
-        truc.set_title(f"Cơ cấu loại mạng của {len(top)} khung dẫn đầu")
+        truc.set_title(f"Cơ cấu loại mạng khác nhau rõ giữa {len(top)} khung dẫn đầu")
         truc.legend(title="Loại mạng", loc="upper left", bbox_to_anchor=(1.01, 1))
         return hinh
 
@@ -363,7 +415,13 @@ class BieuDoDiemTheoGio(BieuDo):
             truc.plot(cac_gio, q[0.5], color=mau, marker=dau, label=f"{ten}: trung vị")
             truc.fill_between(cac_gio, q[0.25], q[0.75], color=mau, alpha=0.2,
                               label=f"{ten}: Q1–Q3")
+            for g, v in zip(cac_gio, q[0.5]):
+                if not np.isnan(v):
+                    truc.annotate(f"{v:.1f}", (g, v), xytext=(0, -14 if not cuoi_tuan else 8),
+                                  textcoords="offset points", ha="center", fontsize=9,
+                                  fontweight="bold", color="black")
         truc.set_xticks(cac_gio, [f"{g}h" for g in cac_gio])
+        truc.grid(axis="y")
         truc.set_xlabel("Nhóm giờ phát sóng (giờ)")
         truc.set_ylabel(f"Điểm IMDb (thang 10, trục bắt đầu từ {truc.get_ylim()[0]:.1f})")
         truc.set_title(f"Điểm IMDb theo giờ phát (chỉ vẽ giờ có từ {toi_thieu} series)")
@@ -374,13 +432,14 @@ class BieuDoDiemTheoGio(BieuDo):
 class BieuDoDiemVaSoPhieu(BieuDo):
     """h5: phan tan diem va so phieu cua tung series."""
 
-    def __init__(self, series: pd.DataFrame, khung: pd.DataFrame, top: pd.DataFrame) -> None:
+    def __init__(self, series: pd.DataFrame, khung: pd.DataFrame,
+                 noi_bat: tuple[str, int]) -> None:
         """Nhan du lieu can ve.
 
         Tham so:
             series: moi dong mot series.
             khung: moi dong la mot (series, thu, nhom_gio).
-            top: cac khung dan dau, dong dau la khung cao nhat.
+            noi_bat: (thu, nhom_gio) dan dau theo so phieu.
 
         Tra ve:
             None.
@@ -390,7 +449,7 @@ class BieuDoDiemVaSoPhieu(BieuDo):
         """
         self._series = series
         self._khung = khung
-        self._top = top
+        self._noi_bat = noi_bat
 
     @property
     def ten_tep(self) -> str:
@@ -420,21 +479,27 @@ class BieuDoDiemVaSoPhieu(BieuDo):
             Khong co.
         """
         series, khung = self._series, self._khung
-        dau_bang = self._top.iloc[[0]]
-        khoa = pd.MultiIndex.from_frame(khung[["thu", "nhom_gio"]])
-        ma_top = khung.loc[khoa.isin(pd.MultiIndex.from_frame(dau_bang[["thu", "nhom_gio"]])),
-                           "ma_tvmaze"]
+        thu, gio = self._noi_bat
+        ten_nb = _ten_khung(thu, gio)
+        ma_top = khung.loc[(khung["thu"] == thu) & (khung["nhom_gio"] == gio), "ma_tvmaze"]
         thuoc_top = series["ma_tvmaze"].isin(ma_top)
-        hinh, truc = plt.subplots(figsize=(9, 5.5))
+        hinh, truc = plt.subplots(figsize=(10, 6))
         for mat_na, ten, mau, dau in (
-                (~thuoc_top, "Các series còn lại", "#999999", "o"),
-                (thuoc_top, f"Khung {dau_bang['ten'].iloc[0]}", MAU[0], "D")):
+                (~thuoc_top, "Các series còn lại", MAU_NEN, "o"),
+                (thuoc_top, f"Khung {ten_nb}", MAU_NHAN, "D")):
             truc.scatter(series.loc[mat_na, "so_phieu"], series.loc[mat_na, "diem_imdb"],
                          s=18, alpha=0.6, color=mau, marker=dau, label=ten)
         truc.set_xscale("log")
+        for gia_tri, ten, mau in (
+                (series["so_phieu"].median(), "Trung vị số phiếu: tất cả", "#555555"),
+                (series.loc[thuoc_top, "so_phieu"].median(), f"Trung vị số phiếu: {ten_nb}",
+                 MAU_NHAN)):
+            truc.axvline(gia_tri, color=mau, linestyle="--", linewidth=1.5,
+                         label=f"{ten} ({gia_tri:,.0f})".replace(",", "."))
+        truc.grid(axis="y")
         truc.set_xlabel("Số phiếu IMDb (phiếu, thang log)")
         truc.set_ylabel("Điểm IMDb (thang 10)")
-        truc.set_title("Điểm và số phiếu của từng series")
+        truc.set_title(f"Series khung {ten_nb} nằm ở đâu về số phiếu và điểm")
         truc.legend(loc="upper left", bbox_to_anchor=(1.01, 1))
         return hinh
 
@@ -501,19 +566,23 @@ class BoVeBieuDo:
         _kiem_tra_du_lieu(df, self._cau_hinh)
         series, khung, tham_so, _ = _chuan_bi(df, self._cau_hinh)
         bang = ChiSoVuotTroi(tham_so["nguong_nhom_nho"]).bang_khung(series, khung, tham_so)
+        theo_phieu = bang[bang["chi_so"] == "log_so_phieu"]
         bang = bang[bang["chi_so"] == "diem_imdb"]
         toi_thieu = tham_so["so_show_toi_thieu"]
         if bang.empty:
             raise LoiDuLieu(f"Khong ve duoc bieu do: khong khung nao co tu {toi_thieu} series")
+        dau = theo_phieu.sort_values(["vuot_troi_dieu_chinh", "so_series"],
+                                     ascending=False).iloc[0]
+        noi_bat = (dau["thu"], int(dau["nhom_gio"]))
         top = bang.sort_values(["vuot_troi_dieu_chinh", "so_series"], ascending=False).head(
             self._cau_hinh.so_khung_hien_thi)
         top = top.assign(ten=[_ten_khung(t, g) for t, g in zip(top["thu"], top["nhom_gio"])])
         return [
-            BieuDoNhiet(bang, khung, toi_thieu),
-            BieuDoThoVaDieuChinh(top),
-            BieuDoCoCauMang(top, khung),
+            BieuDoNhiet(bang, khung, toi_thieu, noi_bat),
+            BieuDoThoVaDieuChinh(top, noi_bat),
+            BieuDoCoCauMang(top, khung, noi_bat),
             BieuDoDiemTheoGio(khung, toi_thieu),
-            BieuDoDiemVaSoPhieu(series, khung, top),
+            BieuDoDiemVaSoPhieu(series, khung, noi_bat),
         ]
 
     def ve_tat_ca(self, df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
@@ -533,8 +602,9 @@ class BoVeBieuDo:
         self._cac_bieu_do = self._tao_bieu_do(df)
         thu_muc_ra = Path(thu_muc_ra)
         thu_muc_ra.mkdir(parents=True, exist_ok=True)
-        return [_luu(bieu_do.ve(), thu_muc_ra, bieu_do.ten_tep, self._cau_hinh.dpi)
-                for bieu_do in self._cac_bieu_do]
+        with plt.rc_context(KIEU):
+            return [_luu(bieu_do.ve(), thu_muc_ra, bieu_do.ten_tep, self._cau_hinh.dpi)
+                    for bieu_do in self._cac_bieu_do]
 
 
 def ve_bieu_do(df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
