@@ -43,6 +43,7 @@ def _mat_na_thieu(cot: pd.Series, gia_tri_ngam: tuple[str, ...]) -> pd.Series:
     """Mat na True o moi o thieu: NaN that hoac thieu ngam (chuoi rong, `\\N`, danh sach rong)."""
     return cot.isna() | cot.map(lambda x: _la_thieu_ngam(x, gia_tri_ngam)).astype(bool)
 
+
 def _mat_na_thieu_chuoi(cot: pd.Series, gia_tri_ngam: tuple[str, ...]) -> pd.Series:
     """Mat na True o cac o la chuoi thieu ngam (vi du "" hoac `\\N`); khong tinh NaN, danh sach."""
     return cot.map(lambda x: isinstance(x, str) and x.strip() in gia_tri_ngam).astype(bool)
@@ -61,6 +62,7 @@ def _khac_nhau(truoc: object, sau: object) -> bool:
     if pd.isna(truoc) and pd.isna(sau):
         return False
     return bool(truoc != sau)
+
 
 # ---------------------------------------------------------------- lop truu tuong
 class BuocLamSach(ABC):
@@ -111,7 +113,19 @@ class BuocLamSach(ABC):
         """
 
     def __repr__(self) -> str:
+        """Mo ta ngan cua doi tuong.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi mo ta.
+
+        Ngoai le:
+            Khong co.
+        """
         return f"{type(self).__name__}()"
+
 
 # ---------------------------------------------------------------- buoc 1: ep kieu
 class BuocEpKieu(BuocLamSach):
@@ -134,6 +148,9 @@ class BuocEpKieu(BuocLamSach):
             gia_tri_ngam: cac chuoi duoc coi la thieu (vi du "\\N", "").
             dinh_dang_ngay: dinh dang ngay theo strptime.
 
+        Tra ve:
+            None.
+
         Ngoai le:
             LoiCauHinh: khi khong co cot nao de ep kieu.
         """
@@ -149,12 +166,32 @@ class BuocEpKieu(BuocLamSach):
 
     @property
     def tat_ca_cot(self) -> list[str]:
-        """Tra ve danh sach moi cot ma buoc nay ep kieu."""
+        """Tra ve danh sach moi cot ma buoc nay ep kieu.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Danh sach moi cot ma buoc nay ep kieu.
+
+        Ngoai le:
+            Khong co.
+        """
         return self._cot_so_nguyen + self._cot_so_thuc + self._cot_ngay + self._cot_gio
 
     @property
     def so_o_khong_hop_le(self) -> dict[str, int]:
-        """Tra ve so o co gia tri nhung khong ep duoc (thanh thieu) o lan ap_dung gan nhat."""
+        """Tra ve so o co gia tri nhung khong ep duoc (thanh thieu) o lan ap_dung gan nhat.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            So o co gia tri nhung khong ep duoc (thanh thieu) o lan ap_dung gan nhat.
+
+        Ngoai le:
+            Khong co.
+        """
         return dict(self._so_o_khong_hop_le)
 
     def ap_dung(self, df: pd.DataFrame) -> pd.DataFrame:
@@ -238,9 +275,21 @@ class BuocEpKieu(BuocLamSach):
         return mat_na
 
     def __repr__(self) -> str:
+        """Mo ta ngan cua doi tuong.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi mo ta.
+
+        Ngoai le:
+            Khong co.
+        """
         return (f"{type(self).__name__}(cot_so_nguyen={self._cot_so_nguyen!r}, "
                 f"cot_so_thuc={self._cot_so_thuc!r}, cot_ngay={self._cot_ngay!r}, "
                 f"cot_gio={self._cot_gio!r})")
+
 
 # ---------------------------------------------------------------- buoc 2: chuan hoa danh muc
 class BuocChuanHoaDanhMuc(BuocLamSach):
@@ -265,6 +314,9 @@ class BuocChuanHoaDanhMuc(BuocLamSach):
             gop_bien_the: gop cac cach viet chi khac nhau o hoa/thuong, dau cach, dau cau
                 (vi du "E!" va "E") ve cach viet xuat hien nhieu nhat.
 
+        Tra ve:
+            None.
+
         Ngoai le:
             LoiCauHinh: khi cot_danh_muc rong hoac chuan_hoa_chu khong hop le.
         """
@@ -282,12 +334,32 @@ class BuocChuanHoaDanhMuc(BuocLamSach):
 
     @property
     def cot_danh_muc(self) -> list[str]:
-        """Tra ve ban sao danh sach cot danh muc."""
+        """Tra ve ban sao danh sach cot danh muc.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Ban sao danh sach cot danh muc.
+
+        Ngoai le:
+            Khong co.
+        """
         return list(self._cot_danh_muc)
 
     @property
     def so_o_da_chuan_hoa(self) -> dict[str, int]:
-        """Tra ve so o da duoc doi gia tri moi cot o lan ap_dung gan nhat."""
+        """Tra ve so o da duoc doi gia tri moi cot o lan ap_dung gan nhat.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            So o da duoc doi gia tri moi cot o lan ap_dung gan nhat.
+
+        Ngoai le:
+            Khong co.
+        """
         return dict(self._so_o_da_chuan_hoa)
 
     def lay_tu_dien_thay_the(self, cot: str) -> dict[str, str] | None:
@@ -298,6 +370,9 @@ class BuocChuanHoaDanhMuc(BuocLamSach):
 
         Tra ve:
             Ban sao tu dien gia tri cu -> gia tri moi, hoac None neu cot khong co tu dien.
+
+        Ngoai le:
+            Khong co.
         """
         bang = self._tu_dien_thay_the.get(cot)
         return None if bang is None else dict(bang)
@@ -364,7 +439,11 @@ class BuocChuanHoaDanhMuc(BuocLamSach):
         return ket_qua, so_o_doi, dong_doi
 
     def _chuan_hoa_chuoi(self, cot: str, chuoi: str) -> str:
-        """Cat khoang trang, doi chu, roi doi theo tu dien cua cot."""
+        """Cat khoang trang, doi chu, roi doi theo tu dien cua cot.
+
+        Chuoi nhieu gia tri cach nhau dau phay (vi du the_loai_imdb "Drama,Sci-Fi") duoc doi
+        tung phan theo tu dien roi noi lai bang dau phay, nen van la chuoi.
+        """
         if self._xoa_khoang_trang:
             chuoi = re.sub(r"\s+", " ", chuoi).strip()
         if self._chuan_hoa_chu == "viet_thuong":
@@ -373,7 +452,10 @@ class BuocChuanHoaDanhMuc(BuocLamSach):
             chuoi = chuoi.upper()
         elif self._chuan_hoa_chu == "viet_hoa_dau_tu":
             chuoi = chuoi.title()
-        return self._tu_dien_thay_the.get(cot, {}).get(chuoi, chuoi)
+        tu_dien = self._tu_dien_thay_the.get(cot, {})
+        if chuoi in tu_dien or "," not in chuoi or not tu_dien:
+            return tu_dien.get(chuoi, chuoi)
+        return ",".join(tu_dien.get(phan.strip(), phan.strip()) for phan in chuoi.split(","))
 
     def _chuan_hoa_gia_tri(self, cot: str, gia_tri: object) -> object:
         """Chuan hoa mot o: chuoi, hoac tung phan tu chuoi cua danh sach; o khac giu nguyen."""
@@ -421,10 +503,22 @@ class BuocChuanHoaDanhMuc(BuocLamSach):
         return gia_tri
 
     def __repr__(self) -> str:
+        """Mo ta ngan cua doi tuong.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi mo ta.
+
+        Ngoai le:
+            Khong co.
+        """
         return (f"{type(self).__name__}(cot_danh_muc={self._cot_danh_muc!r}, "
                 f"xoa_khoang_trang={self._xoa_khoang_trang!r}, "
                 f"chuan_hoa_chu={self._chuan_hoa_chu!r}, gop_bien_the={self._gop_bien_the!r}, "
                 f"tu_dien_thay_the={self._tu_dien_thay_the!r})")
+
 
 # ---------------------------------------------------------------- buoc 3: bo trung
 class BuocBoTrung(BuocLamSach):
@@ -440,6 +534,9 @@ class BuocBoTrung(BuocLamSach):
             khoa_dinh_danh: cac cot cung xac dinh mot ban ghi (vi du ["ma_tvmaze"]).
             giu: giu ban ghi dau tien ("first") hay cuoi cung ("last") trong nhom trung.
 
+        Tra ve:
+            None.
+
         Ngoai le:
             LoiCauHinh: khi khoa_dinh_danh rong hoac giu khong hop le.
         """
@@ -453,12 +550,32 @@ class BuocBoTrung(BuocLamSach):
 
     @property
     def khoa_dinh_danh(self) -> list[str]:
-        """Tra ve ban sao danh sach cot dinh danh."""
+        """Tra ve ban sao danh sach cot dinh danh.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Ban sao danh sach cot dinh danh.
+
+        Ngoai le:
+            Khong co.
+        """
         return list(self._khoa_dinh_danh)
 
     @property
     def so_dong_da_bo(self) -> int:
-        """Tra ve so dong bi bo o lan ap_dung gan nhat (0 neu chua chay)."""
+        """Tra ve so dong bi bo o lan ap_dung gan nhat (0 neu chua chay).
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            So dong bi bo o lan ap_dung gan nhat (0 neu chua chay).
+
+        Ngoai le:
+            Khong co.
+        """
         return self._so_dong_da_bo
 
     def ap_dung(self, df: pd.DataFrame) -> pd.DataFrame:
@@ -512,7 +629,19 @@ class BuocBoTrung(BuocLamSach):
         return co_khoa & df.duplicated(subset=self._khoa_dinh_danh, keep=self._giu)
 
     def __repr__(self) -> str:
+        """Mo ta ngan cua doi tuong.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi mo ta.
+
+        Ngoai le:
+            Khong co.
+        """
         return f"{type(self).__name__}(khoa_dinh_danh={self._khoa_dinh_danh!r}, giu={self._giu!r})"
+
 
 # ---------------------------------------------------------------- buoc 4: xu ly thieu
 class BuocXuLyThieu(BuocLamSach):
@@ -538,6 +667,9 @@ class BuocXuLyThieu(BuocLamSach):
             chuan_hoa_thieu_moi_cot: True thi doi cac chuoi thieu ngam o moi cot ngoai
                 cot_bat_buoc thanh NaN va dem chung vao thong ke gia_tri_thieu.
         
+        Tra ve:
+            None.
+
         Ngoai le:
             LoiCauHinh: khi cot_bat_buoc rong, cach_xu_ly khong hop le, hoac thieu tham so can.
         """
@@ -560,32 +692,83 @@ class BuocXuLyThieu(BuocLamSach):
         self._chuan_hoa_thieu_moi_cot = bool(chuan_hoa_thieu_moi_cot)
         self._so_dong_da_bo = 0
         self._so_o_da_dien: dict[str, int] = {}
+        self._so_o_ngam_da_doi: dict[str, int] = {}
 
     @property
     def cot_bat_buoc(self) -> list[str]:
-        """Tra ve ban sao danh sach cot bat buoc."""
+        """Tra ve ban sao danh sach cot bat buoc.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Ban sao danh sach cot bat buoc.
+
+        Ngoai le:
+            Khong co.
+        """
         return list(self._cot_bat_buoc)
 
     @property
     def cach_xu_ly(self) -> str:
-        """Tra ve cach xu ly o thieu."""
+        """Tra ve cach xu ly o thieu.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Cach xu ly o thieu.
+
+        Ngoai le:
+            Khong co.
+        """
         return self._cach_xu_ly
 
     @property
     def so_dong_da_bo(self) -> int:
-        """Tra ve so dong bi loai vi thieu cot bat buoc o lan ap_dung gan nhat."""
+        """Tra ve so dong bi loai vi thieu cot bat buoc o lan ap_dung gan nhat.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            So dong bi loai vi thieu cot bat buoc o lan ap_dung gan nhat.
+
+        Ngoai le:
+            Khong co.
+        """
         return self._so_dong_da_bo
 
     @property
     def so_o_da_dien(self) -> dict[str, int]:
-        """Tra ve so o da dien hoac thay moi cot o lan ap_dung gan nhat."""
+        """Tra ve so o da dien hoac thay moi cot o lan ap_dung gan nhat.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            So o da dien hoac thay moi cot o lan ap_dung gan nhat.
+
+        Ngoai le:
+            Khong co.
+        """
         return dict(self._so_o_da_dien)
 
     @property
     def so_o_ngam_da_doi(self) -> dict[str, int]:
-        """Tra ve so o thieu ngam da doi thanh NaN moi cot ngoai cot_bat_buoc (lan gan nhat)."""
+        """Tra ve so o thieu ngam da doi thanh NaN moi cot ngoai cot_bat_buoc (lan gan nhat).
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            So o thieu ngam da doi thanh NaN moi cot ngoai cot_bat_buoc (lan gan nhat).
+
+        Ngoai le:
+            Khong co.
+        """
         return dict(self._so_o_ngam_da_doi)
-    
+
     def lay_tu_dien_thay_the(self, cot: str) -> dict[object, object] | None:
         """Lay tu dien thay the cua mot cot.
 
@@ -594,6 +777,9 @@ class BuocXuLyThieu(BuocLamSach):
 
         Tra ve:
             Ban sao tu dien gia tri cu -> gia tri moi, hoac None neu cot khong co tu dien.
+
+        Ngoai le:
+            Khong co.
         """
         bang = self._tu_dien_thay_the.get(cot)
         return None if bang is None else dict(bang)
@@ -681,16 +867,28 @@ class BuocXuLyThieu(BuocLamSach):
         if not self._chuan_hoa_thieu_moi_cot:
             return []
         return [cot for cot in df.columns if cot not in self._cot_bat_buoc]
-    
+
     def _cot_can_co(self) -> list[str]:
         """Moi cot ma buoc nay doc: bat buoc, co gia tri mac dinh, co tu dien."""
         return list(dict.fromkeys(
             self._cot_bat_buoc + list(self._gia_tri_mac_dinh) + list(self._tu_dien_thay_the)))
 
     def __repr__(self) -> str:
+        """Mo ta ngan cua doi tuong.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi mo ta.
+
+        Ngoai le:
+            Khong co.
+        """
         return (f"{type(self).__name__}(cot_bat_buoc={self._cot_bat_buoc!r}, "
                 f"cach_xu_ly={self._cach_xu_ly!r}, gia_tri_mac_dinh={self._gia_tri_mac_dinh!r}, "
                 f"tu_dien_thay_the={self._tu_dien_thay_the!r})")
+
 
 # ---------------------------------------------------------------- chuoi cac buoc
 class BoLamSach:
@@ -707,6 +905,9 @@ class BoLamSach:
 
         Tham so:
             buoc: danh sach cac buoc, ap dung theo thu tu.
+
+        Tra ve:
+            None.
 
         Ngoai le:
             LoiCauHinh: khi danh sach rong hoac co phan tu khong phai BuocLamSach.
@@ -752,7 +953,17 @@ class BoLamSach:
 
     @property
     def buoc(self) -> list[BuocLamSach]:
-        """Tra ve ban sao danh sach cac buoc."""
+        """Tra ve ban sao danh sach cac buoc.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Ban sao danh sach cac buoc.
+
+        Ngoai le:
+            Khong co.
+        """
         return list(self._buoc)
 
     def ap_dung(self, df: pd.DataFrame) -> pd.DataFrame:
@@ -790,10 +1001,33 @@ class BoLamSach:
         return {b.KHOA_THONG_KE: b.dong_van_de(df) for b in self._buoc}
 
     def __len__(self) -> int:
+        """So buoc lam sach trong bo.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            So nguyen khong am.
+
+        Ngoai le:
+            Khong co.
+        """
         return len(self._buoc)
 
     def __repr__(self) -> str:
+        """Mo ta ngan cua doi tuong.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi mo ta.
+
+        Ngoai le:
+            Khong co.
+        """
         return f"{type(self).__name__}(buoc={self._buoc!r})"
+
 
 # ---------------------------------------------------------------- thong ke
 class ThongKeLamSach:
@@ -804,12 +1038,28 @@ class ThongKeLamSach:
 
         Tham so:
             bo_lam_sach: bo lam sach da duoc dung de tao bang `sau`.
+
+        Tra ve:
+            None.
+
+        Ngoai le:
+            Khong co.
         """
         self._bo_lam_sach = bo_lam_sach
 
     @property
     def bo_lam_sach(self) -> BoLamSach:
-        """Tra ve bo lam sach dang dung de dem."""
+        """Tra ve bo lam sach dang dung de dem.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Bo lam sach dang dung de dem.
+
+        Ngoai le:
+            Khong co.
+        """
         return self._bo_lam_sach
 
     def so_sanh(self, truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
@@ -833,6 +1083,17 @@ class ThongKeLamSach:
         return ket_qua
 
     def __repr__(self) -> str:
+        """Mo ta ngan cua doi tuong.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi mo ta.
+
+        Ngoai le:
+            Khong co.
+        """
         return f"{type(self).__name__}({self._bo_lam_sach!r})"
 
 
@@ -878,4 +1139,3 @@ def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
     """
     bo_lam_sach = BoLamSach.tu_cau_hinh(_doc_cau_hinh_mac_dinh())
     return ThongKeLamSach(bo_lam_sach).so_sanh(truoc, sau)
-
