@@ -1,14 +1,20 @@
 """Kiem thu lam_sach.py: cac buoc, BoLamSach, lam_sach, thong_ke_lam_sach (cau hinh gia)."""
+import importlib
+import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import pandas as pd
 import pytest
 
-from src.khung_gio_tv import lam_sach as mo_dun
-from src.khung_gio_tv.lam_sach import (BoLamSach, BuocBoTrung, BuocChuanHoaDanhMuc, BuocEpKieu,
-                                       BuocLamSach, BuocXuLyThieu, ThongKeLamSach, lam_sach,
-                                       thong_ke_lam_sach)
-from src.khung_gio_tv.lop_co_so import LoiCauHinh, ThieuCotError
+from khung_gio_tv.lam_sach import (BoLamSach, BuocBoTrung, BuocChuanHoaDanhMuc, BuocEpKieu,
+                                   BuocLamSach, BuocXuLyThieu, ThongKeLamSach, lam_sach,
+                                   thong_ke_lam_sach)
+from khung_gio_tv.lop_co_so import LoiCauHinh, ThieuCotError
+
+# __init__.py xuat ham lam_sach cung ten voi mo-dun, nen "from khung_gio_tv import lam_sach"
+# tra ve HAM chu khong phai mo-dun. Lay mo-dun qua importlib de monkeypatch dung cho.
+mo_dun = importlib.import_module("khung_gio_tv.lam_sach")
 
 NGAM = ("", "\\N")
 MUC_LAM_SACH = {
@@ -180,18 +186,18 @@ def test_thong_ke_bat_bien_tinh_tay():
                        "danh_muc_chuan_hoa": 1}
 
 
-def test_thong_ke_dung_bon_khoa_nguyen(bang_ban):
+def test_thong_ke_lam_sach_dung_bon_khoa_nguyen(bang_ban):
     ket_qua = thong_ke_lam_sach(bang_ban, lam_sach(bang_ban))
     assert set(ket_qua) == {"gia_tri_thieu", "ban_ghi_trung", "kieu_sai", "danh_muc_chuan_hoa"}
     assert all(isinstance(v, int) and v >= 0 for v in ket_qua.values())
 
 
-def test_thong_ke_bang_da_sach_tra_ve_khong(bang_ban):
+def test_thong_ke_lam_sach_bang_da_sach_tra_ve_khong(bang_ban):
     sach = lam_sach(bang_ban)
     assert set(thong_ke_lam_sach(sach, lam_sach(sach)).values()) == {0}
 
 
-def test_thong_ke_thieu_cot_bao_loi(bang_ban):
+def test_thong_ke_lam_sach_thieu_cot_bao_loi(bang_ban):
     with pytest.raises(ThieuCotError):
         thong_ke_lam_sach(bang_ban.drop(columns=["nam"]), bang_ban)
 
@@ -251,3 +257,42 @@ def test_thong_ke_gia_tri_thieu_dem_o_ngam_tinh_tay():
     assert ket_qua["gia_tri_thieu"] == 3
     assert ThongKeLamSach(bo).so_sanh(bo.ap_dung(truoc), bo.ap_dung(bo.ap_dung(truoc))) == {
         "gia_tri_thieu": 0, "ban_ghi_trung": 0, "kieu_sai": 0, "danh_muc_chuan_hoa": 0}
+
+
+def test_xu_ly_thieu_doc_thong_ke_truoc_khi_ap_dung():
+    """Doc so_o_ngam_da_doi truoc khi ap_dung tra ve tu dien rong, khong bao AttributeError."""
+    assert BuocXuLyThieu(["ma"]).so_o_ngam_da_doi == {}
+
+
+def test_chuan_hoa_tu_dien_doi_sci_fi_trong_danh_sach():
+    """Tu dien thay the doi tung phan tu cua cot danh sach: Sci-Fi thanh Science-Fiction."""
+    bang = pd.DataFrame({"the_loai_imdb": [["Drama", "Sci-Fi"], ["Comedy"]]})
+    buoc = BuocChuanHoaDanhMuc(["the_loai_imdb"],
+                               tu_dien_thay_the={"the_loai_imdb": {"Sci-Fi": "Science-Fiction"}})
+    ket_qua = buoc.ap_dung(bang)
+    assert ket_qua["the_loai_imdb"].tolist() == [["Drama", "Science-Fiction"], ["Comedy"]]
+    assert buoc.so_o_da_chuan_hoa == {"the_loai_imdb": 1}
+
+
+def test_chuan_hoa_tu_dien_doi_sci_fi_trong_chuoi_dau_phay():
+    # the_loai_imdb doc tu title.basics la chuoi "Drama,Sci-Fi", khong phai danh sach
+    buoc = BuocChuanHoaDanhMuc(["the_loai_imdb"],
+                               tu_dien_thay_the={"the_loai_imdb": {"Sci-Fi": "Science-Fiction"}})
+    bang = pd.DataFrame({"the_loai_imdb": ["Drama,Sci-Fi", "Sci-Fi", "Comedy", None]})
+    ket_qua = buoc.ap_dung(bang)
+    assert ket_qua["the_loai_imdb"].tolist()[:3] == ["Drama,Science-Fiction", "Science-Fiction",
+                                                     "Comedy"]
+    assert pd.isna(ket_qua["the_loai_imdb"].iloc[3])
+    assert buoc.so_o_da_chuan_hoa == {"the_loai_imdb": 2}
+
+
+def test_thong_ke_lam_sach_bat_bien_tep_mau(monkeypatch):
+    """Kiem thu bat bien (muc 5.5): doc tests/du_lieu_mau/lam_sach_bat_bien.json, 4 dong, moi
+    khuyet tat dung mot lan, nen thong_ke_lam_sach phai cho dung 1 o moi khoa:
+    ma trung (dong 2), ten thieu (dong 4), nam la chu "abc" (dong 3), mang "hbo" viet khac."""
+    duong_dan = Path(__file__).resolve().parent / "du_lieu_mau" / "lam_sach_bat_bien.json"
+    du_lieu = json.loads(duong_dan.read_text(encoding="utf-8"))
+    monkeypatch.setattr(mo_dun, "_doc_cau_hinh_mac_dinh",
+                        lambda: SimpleNamespace(lam_sach=du_lieu["cau_hinh_lam_sach"]))
+    truoc = pd.DataFrame(du_lieu["bang"])
+    assert thong_ke_lam_sach(truoc, lam_sach(truoc)) == du_lieu["dap_so"]
