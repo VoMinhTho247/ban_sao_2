@@ -1,3 +1,4 @@
+"""Kiem thu bieu_do.py: ve_bieu_do va BoVeBieuDo, cau hinh doc tu cau_hinh.yaml roi ha nguong."""
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -12,7 +13,8 @@ TEN_HINH = ["h1_nhiet_khung_gio.png", "h2_tho_va_dieu_chinh.png", "h3_co_cau_man
             "h4_diem_theo_gio.png", "h5_diem_va_so_phieu.png"]
 
 
-def tao_cau_hinh(so_show_toi_thieu=2):
+def tao_cau_hinh(so_show_toi_thieu: int = 2) -> CauHinh:
+    """CauHinh tu cau_hinh.yaml, ha nguong de bang mau 40 dong co du khung."""
     du_lieu = yaml.safe_load(TEP_CAU_HINH_MAC_DINH.read_text(encoding="utf-8"))
     du_lieu["phan_tich"]["so_show_toi_thieu"] = so_show_toi_thieu
     du_lieu["phan_tich"]["nguong_nhom_nho"] = 2
@@ -20,7 +22,8 @@ def tao_cau_hinh(so_show_toi_thieu=2):
 
 
 @pytest.fixture
-def bang():
+def bang() -> pd.DataFrame:
+    """40 series, 4 ngay x 2 gio, ba loai the loai, mot so series khong co the loai TVmaze."""
     so_dong = 40
     ngay = [["Monday"], ["Tuesday"], ["Saturday"], ["Sunday"]]
     return pd.DataFrame({
@@ -38,7 +41,8 @@ def bang():
     })
 
 
-def ve_thu(df, thu_muc, so_show_toi_thieu=2):
+def ve_thu(df: pd.DataFrame, thu_muc, so_show_toi_thieu: int = 2) -> list:
+    """Ve tat ca bieu do voi cau hinh da ha nguong."""
     return BoVeBieuDo(tao_cau_hinh(so_show_toi_thieu)).ve_tat_ca(df, thu_muc)
 
 
@@ -81,3 +85,11 @@ def test_bo_ve_bieu_do_chua_du_nam_bieu_do(bang, tmp_path):
     assert len(bo_ve) == 0
     bo_ve.ve_tat_ca(bang, tmp_path)
     assert len(bo_ve) == 5
+
+
+def test_ve_bieu_do_bang_rong_qua_ham_cong_khai(bang, tmp_path, monkeypatch):
+    """Goi thang ham cong khai voi bang rong: bao LoiDuLieu, khong ghi tep nao."""
+    monkeypatch.setattr(CauHinh, "mac_dinh", lambda: tao_cau_hinh())
+    with pytest.raises(LoiDuLieu, match="rong"):
+        ve_bieu_do(bang.iloc[0:0], tmp_path / "hinh")
+    assert not (tmp_path / "hinh").exists()
