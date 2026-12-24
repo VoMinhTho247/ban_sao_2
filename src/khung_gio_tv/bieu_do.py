@@ -3,18 +3,13 @@
 from abc import ABC, abstractmethod
 from pathlib import Path
 
-import matplotlib
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 
-matplotlib.use("Agg")
-
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-
-from .cau_hinh import CauHinh  # noqa: E402
-from .lop_co_so import LoiDuLieu  # noqa: E402
-from .phan_tich import (THU_TRONG_TUAN, ChiSoVuotTroi, _chuan_bi,  # noqa: E402
-                        loc_pham_vi)
+from .cau_hinh import CauHinh
+from .lop_co_so import LoiDuLieu
+from .phan_tich import THU_TRONG_TUAN, ChiSoVuotTroi, _chuan_bi, loc_pham_vi
 
 TEN_THU = dict(zip(THU_TRONG_TUAN, ("Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6",
                                     "Thứ 7", "Chủ nhật")))
@@ -256,7 +251,8 @@ class BieuDoThoVaDieuChinh(BieuDo):
         top = self._top
         hinh, truc = plt.subplots(figsize=(10, 0.6 * len(top) + 2))
         y = np.arange(len(top))
-        truc.hlines(y, top["vuot_troi_tho"], top["vuot_troi_dieu_chinh"], color=MAU_NEN, linewidth=3)
+        truc.hlines(y, top["vuot_troi_tho"], top["vuot_troi_dieu_chinh"], color=MAU_NEN,
+                    linewidth=3)
         truc.scatter(top["vuot_troi_tho"], y, s=170, facecolors="none",
                      edgecolors=MAU[1], linewidths=2, label="Thô", zorder=3)
         truc.scatter(top["vuot_troi_dieu_chinh"], y, color=MAU[0], s=45, marker="D",
@@ -272,7 +268,8 @@ class BieuDoThoVaDieuChinh(BieuDo):
         truc.invert_yaxis()
         truc.set_xlabel("Vượt trội so với mốc chung (điểm IMDb)")
         truc.set_ylabel("Khung phát sóng")
-        truc.set_title(f"Sau điều chỉnh, {top['ten'].iloc[0]} có điểm vượt trội cao nhất")
+        truc.set_title(f"{top['ten'].iloc[0]} có điểm trung vị cao nhất; "
+                       "chấm thoi là phần vượt trội còn lại sau điều chỉnh")
         truc.legend(loc="upper left", bbox_to_anchor=(1.01, 1))
         return hinh
 
@@ -566,15 +563,15 @@ class BoVeBieuDo:
         _kiem_tra_du_lieu(df, self._cau_hinh)
         series, khung, tham_so, _ = _chuan_bi(df, self._cau_hinh)
         bang = ChiSoVuotTroi(tham_so["nguong_nhom_nho"]).bang_khung(series, khung, tham_so)
+        bang = bang[bang["du_mau"]]
         theo_phieu = bang[bang["chi_so"] == "log_so_phieu"]
         bang = bang[bang["chi_so"] == "diem_imdb"]
         toi_thieu = tham_so["so_show_toi_thieu"]
         if bang.empty:
             raise LoiDuLieu(f"Khong ve duoc bieu do: khong khung nao co tu {toi_thieu} series")
-        dau = theo_phieu.sort_values(["vuot_troi_dieu_chinh", "so_series"],
-                                     ascending=False).iloc[0]
+        dau = theo_phieu.sort_values(["trung_vi_khung", "so_series"], ascending=False).iloc[0]
         noi_bat = (dau["thu"], int(dau["nhom_gio"]))
-        top = bang.sort_values(["vuot_troi_dieu_chinh", "so_series"], ascending=False).head(
+        top = bang.sort_values(["vuot_troi_tho", "so_series"], ascending=False).head(
             self._cau_hinh.so_khung_hien_thi)
         top = top.assign(ten=[_ten_khung(t, g) for t, g in zip(top["thu"], top["nhom_gio"])])
         return [

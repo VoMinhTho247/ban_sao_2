@@ -34,7 +34,12 @@ phan_tich:
   do_rong_nhom_gio: 1                         # do rong moi nhom gio phat (gio), tu 1 den 24
   so_show_toi_thieu: 15                       # khung (thu, nhom_gio) can it nhat tung nay series
   nguong_nhom_nho: 5                          # nhom (the loai x loai mang) nho hon thi lui ve nhom lon hon
-  nguong_vuot_troi_tho: 0.05
+  nguong_vuot_troi_tho:                        # chi bao "% con lai" khi vuot troi tho tu muc nay
+    diem_imdb: 0.2                            #   diem IMDb lam tron 0.1, nen duoi 0.2 chi la 1 buoc lam tron
+    log_so_phieu: 0.2                         #   thang log, tuong ung khoang +22% so phieu
+  cac_nguong_mau_thu: [15, 30, 50]            # thu lai khung dan dau voi cac muc so_show_toi_thieu
+  cot_ten_mang: ten_mang                      # cot ten mang, dung khi bo lan luot tung mang
+  so_mang_bo_thu: 3                           # bo thu bao nhieu mang gop nhieu series nhat
   nguong_so_phieu: 100                        # tu muc nay tro len moi coi la diem dang tin
   quoc_gia_mang: United States                # chi phan tich cac mang cua nuoc nay
   loai_show: Scripted                         # chi phan tich cac show co kich ban
@@ -48,7 +53,9 @@ lam_sach:
     cot_gio: [gio_phat]
     dinh_dang_ngay: "%Y-%m-%d"
   chuan_hoa_danh_muc:
-    cot_danh_muc: [ten_mang, loai_mang, the_loai_tvmaze]
+    cot_danh_muc: [ten_mang, loai_mang, the_loai_tvmaze, the_loai_imdb]
+    tu_dien_thay_the:                         # IMDb goi "Sci-Fi", TVmaze goi "Science-Fiction"
+      the_loai_imdb: {Sci-Fi: Science-Fiction}
     xoa_khoang_trang: true
     chuan_hoa_chu: giu_nguyen
     gop_bien_the: true

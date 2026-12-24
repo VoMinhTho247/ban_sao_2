@@ -3,8 +3,7 @@ import numpy as np
 import pandas as pd
 
 from .cau_hinh import CauHinh
-from .lop_co_so import ThieuCotError
-from .phan_tich import THU_TRONG_TUAN, ChiSoVuotTroi, _chuan_bi, _kiem_tra_cot
+from .phan_tich import THU_TRONG_TUAN, ChiSoVuotTroi, _chuan_bi, _kiem_tra_cot, _nguong_ty_le
 
 COT_NHOM_CO_CAU = "loai_mang"
 CHI_SO_PHAN_RA = "diem_imdb"
@@ -17,7 +16,8 @@ def phan_ra_theo_khung(series: pd.DataFrame, khung: pd.DataFrame, cot_gia_tri: s
 
     Chenh lech = hieu ung co cau (khung co nhieu series thuoc nhom co diem cao hon)
     + hieu ung trong nhom (cung nhom nhung o khung nay diem khac). Hai phan cong lai
-    dung bang chenh lech trung binh.
+    dung bang chenh lech trung binh. Bang nay dung trung binh (khac bang vuot_troi_theo_khung
+    dung trung vi) vi chi trung binh moi tach cong duoc thanh hai phan nhu tren.
 
     Tham so:
         series: moi dong mot series (ma_tvmaze duy nhat), co cot_nhom va cot_gia_tri.
@@ -25,11 +25,11 @@ def phan_ra_theo_khung(series: pd.DataFrame, khung: pd.DataFrame, cot_gia_tri: s
         cot_gia_tri: cot gia tri can phan ra, vd "diem_imdb".
         so_show_toi_thieu: khung it series hon thi bo.
         cot_nhom: cot dung de chia co cau, mac dinh loai_mang.
+        nguong_chenh_lech: chenh lech trung binh nho hon nguong nay thi de trong ty le.
 
     Tra ve:
         Bang: thu, nhom_gio, so_series, chenh_lech_tb, hieu_ung_co_cau,
         hieu_ung_trong_nhom, ty_le_co_cau_pct (de trong khi chenh lech nho hon nguong).
-        nguong_chenh_lech: chenh lech trung binh nho hon nguong nay thi de trong ty le.
 
     Ngoai le:
         ThieuCotError: khi thieu cot can thiet.
@@ -94,7 +94,7 @@ def do_on_dinh_hai_nua(series: pd.DataFrame, khung: pd.DataFrame, tham_so: dict,
             continue
         tinh = ChiSoVuotTroi(tham_so["nguong_nhom_nho"])
         bang = tinh.bang_khung(series_nua, khung_nua, tham_so)
-        bang = bang[bang["chi_so"] == chi_so]
+        bang = bang[(bang["chi_so"] == chi_so) & bang["du_mau"]]
         ket_qua.append(bang.set_index(["thu", "nhom_gio"])["vuot_troi_dieu_chinh"])
     chung = ket_qua[0].index.intersection(ket_qua[1].index)
     tuong_quan = None
@@ -124,7 +124,6 @@ def tao_cac_bang(df: pd.DataFrame, cau_hinh: CauHinh | None = None) -> dict[str,
     return {
         "phan_ra_theo_khung": phan_ra_theo_khung(
             series, khung, CHI_SO_PHAN_RA, tham_so["so_show_toi_thieu"],
-            nguong_chenh_lech=tham_so["nguong_vuot_troi_tho"]).round(4),
+            nguong_chenh_lech=_nguong_ty_le(tham_so, CHI_SO_PHAN_RA)).round(4),
         "on_dinh_hai_nua": pd.DataFrame([on_dinh]).round(4),
     }
-

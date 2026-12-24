@@ -14,6 +14,8 @@ import pandas as pd
 
 from .lop_co_so import KetQuaGiaiDoan, LoiGhepBang, LoiNguon, ThieuCotError
 
+MAU_MA_THUA_SO_0 = r"tt0\d{7}"   # "tt" + so 0 thua + 7 chu so, vi du tt04168082
+
 
 class BoNapDuLieu(ABC):
     """Khuon chung: bo nap nao cung co doc() tra ve mot bang (DataFrame)."""
@@ -21,16 +23,39 @@ class BoNapDuLieu(ABC):
     CAC_COT: dict[str, str] = {}   # ten cot goc -> ten chuan (mac dinh, lop con khai bao)
 
     def __init__(self, duong_dan, doi_ten_cot: dict[str, str] | None = None):
+        """Luu duong dan nguon va bang doi ten cot.
+
+        Tham so:
+            duong_dan: duong dan toi tep hoac thu muc nguon.
+            doi_ten_cot: ten cot goc -> ten chuan; neu None thi dung CAC_COT cua lop.
+
+        Tra ve:
+            None.
+
+        Ngoai le:
+            Khong co (duong dan duoc kiem tra luc doc()).
+        """
         self.duong_dan = Path(duong_dan)
         self.bang_ten_cot = dict(doi_ten_cot or self.CAC_COT)
         self.ket_qua: KetQuaGiaiDoan | None = None   # duoc dien sau khi doc()
 
     @abstractmethod
     def doc(self) -> pd.DataFrame:
-        """Doc nguon va tra ve bang voi ten cot chuan. Lop con bat buoc phai viet."""
+        """Doc nguon va tra ve bang voi ten cot chuan. Lop con bat buoc phai viet.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            DataFrame voi ten cot chuan.
+
+        Ngoai le:
+            LoiNguon, ThieuCotError: tuy lop con.
+        """
 
     # ---- ham ho tro dung chung cho cac lop con ----
     def _kiem_tra_ton_tai(self) -> None:
+        """Bao LoiNguon neu duong dan nguon khong ton tai."""
         if not self.duong_dan.exists():
             raise LoiNguon(f"Khong tim thay nguon: {self.duong_dan}")
 
@@ -51,11 +76,20 @@ class BoNapDuLieu(ABC):
     def doi_ten_cot(self, bang: pd.DataFrame) -> pd.DataFrame:
         """Chi giu cac cot trong bang_ten_cot (theo thu tu do), doi ten goc -> ten chuan.
 
-        Cot nao khong co trong bang se duoc tao ra voi gia tri trong, de ten cot luon on dinh.
+        Tham so:
+            bang: bang voi ten cot goc cua nguon.
+
+        Tra ve:
+            Bang moi chi gom cac cot trong bang_ten_cot, da doi sang ten chuan. Cot nao
+            khong co trong bang se duoc tao ra voi gia tri trong, de ten cot luon on dinh.
+
+        Ngoai le:
+            Khong co.
         """
         return bang.reindex(columns=list(self.bang_ten_cot)).rename(columns=self.bang_ten_cot)
 
     def __repr__(self) -> str:
+        """Tra ve chuoi mo ta bo nap, vi du BoNapTvmaze('data/raw/tvmaze')."""
         return f"{type(self).__name__}({str(self.duong_dan)!r})"
 
 
@@ -73,6 +107,18 @@ class BoNapTvmaze(BoNapDuLieu):
     COT_BAT_BUOC = ["id", "externals.imdb", "schedule.time", "schedule.days"]
 
     def doc(self) -> pd.DataFrame:
+        """Doc moi trang JSON, lam phang va doi ten cot.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            DataFrame moi dong mot show, ten cot chuan.
+
+        Ngoai le:
+            LoiNguon: khong tim thay nguon, thu muc khong co trang JSON, hoac JSON hong.
+            ThieuCotError: JSON thieu cot bat buoc (COT_BAT_BUOC).
+        """
         self._kiem_tra_ton_tai()
         if self.duong_dan.is_dir():
             cac_tep = sorted(self.duong_dan.glob("shows_page_*.json"))
@@ -101,6 +147,18 @@ class BoNapDiemImdb(BoNapDuLieu):
     CAC_COT = {"tconst": "ma_imdb", "averageRating": "diem_imdb", "numVotes": "so_phieu"}
 
     def doc(self) -> pd.DataFrame:
+        """Doc title.ratings, doi \\N thanh thieu va doi ten cot.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            DataFrame gom ma_imdb, diem_imdb, so_phieu.
+
+        Ngoai le:
+            LoiNguon: khong tim thay tep.
+            ThieuCotError: tep rong hoac thieu cot bat buoc.
+        """
         self._kiem_tra_ton_tai()
         self._kiem_tra_cot_tsv(list(self.bang_ten_cot))
         bang_goc = pd.read_csv(self.duong_dan, sep="\t", usecols=list(self.bang_ten_cot),
@@ -121,11 +179,37 @@ class BoNapCoBanImdb(BoNapDuLieu):
 
     def __init__(self, duong_dan, loai_giu=("tvSeries", "tvMiniSeries"),
                  kich_thuoc_khoi=500_000, doi_ten_cot=None):
+        """Luu duong dan, cac loai tieu de can giu va kich thuoc moi khoi doc.
+
+        Tham so:
+            duong_dan: tep title.basics (.tsv hoac .tsv.gz).
+            loai_giu: cac gia tri titleType duoc giu lai.
+            kich_thuoc_khoi: so dong moi khoi khi doc tep lon.
+            doi_ten_cot: ten cot goc -> ten chuan; neu None thi dung CAC_COT.
+
+        Tra ve:
+            None.
+
+        Ngoai le:
+            Khong co.
+        """
         super().__init__(duong_dan, doi_ten_cot)
         self.loai_giu = tuple(loai_giu)
         self.kich_thuoc_khoi = kich_thuoc_khoi
 
     def doc(self) -> pd.DataFrame:
+        """Doc title.basics tung khoi, chi giu cac loai tieu de trong loai_giu.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            DataFrame cac series duoc giu, moi cot la chuoi (\\N da thanh thieu).
+
+        Ngoai le:
+            LoiNguon: khong tim thay tep.
+            ThieuCotError: tep rong hoac thieu cot bat buoc.
+        """
         self._kiem_tra_ton_tai()
         self._kiem_tra_cot_tsv(list(self.bang_ten_cot))
         tong_so_dong = 0
@@ -150,11 +234,23 @@ class BoNapCoBanImdb(BoNapDuLieu):
 
 
 class BoNapLoaiMang(BoNapDuLieu):
-    """Doc bang tra loai mang (Broadcast / Cable) trong data/external/."""
+    """Doc bang tra loai mang (Broadcast / Basic cable / Premium cable) trong data/external/."""
 
     CAC_COT = {"ten_mang": "ten_mang", "loai_mang": "loai_mang"}
 
     def doc(self) -> pd.DataFrame:
+        """Doc bang tra loai mang, cat khoang trang va kiem tra ten mang trung.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            DataFrame gom ten_mang, loai_mang.
+
+        Ngoai le:
+            LoiNguon: khong tim thay tep, hoac ten_mang trung (khong phan biet hoa thuong).
+            ThieuCotError: tep rong hoac thieu cot bat buoc.
+        """
         self._kiem_tra_ton_tai()
         try:
             tieu_de = pd.read_csv(self.duong_dan, nrows=0, encoding="utf-8")
@@ -179,10 +275,26 @@ class BoGhepBang:
 
     Giu moi series TVmaze (ghep trai): show khong co ma IMDb hoac khong khop thi cot IMDb de trong.
     Ten mang so sanh khong phan biet hoa thuong (STARZ khop voi Starz).
+    Truoc khi ghep, ma IMDb cua TVmaze co mot so 0 thua o dau (tt04168082) duoc sua thanh
+    ma that (tt4168082), nhung chi khi ma sau khi sua co trong title.basics hoac title.ratings.
     """
 
     def __init__(self, bo_tvmaze: BoNapDuLieu, bo_co_ban: BoNapDuLieu, bo_diem: BoNapDuLieu,
                  bo_loai_mang: BoNapDuLieu | None = None):
+        """Nhan cac bo nap can ghep.
+
+        Tham so:
+            bo_tvmaze: bo nap TVmaze (bang ben trai).
+            bo_co_ban: bo nap title.basics.
+            bo_diem: bo nap title.ratings.
+            bo_loai_mang: bo nap bang tra loai mang; None thi bo qua buoc ghep loai mang.
+
+        Tra ve:
+            None.
+
+        Ngoai le:
+            Khong co.
+        """
         self.bo_tvmaze, self.bo_co_ban, self.bo_diem = bo_tvmaze, bo_co_ban, bo_diem
         self.bo_loai_mang = bo_loai_mang
         self.thong_ke: dict[str, int] = {}
@@ -190,20 +302,37 @@ class BoGhepBang:
         self._bang: pd.DataFrame | None = None
 
     def ghep(self) -> pd.DataFrame:
+        """Doc ca bon nguon, sua ma IMDb thua so 0, roi ghep trai vao bang TVmaze.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Bang da ghep, so dong bang so show TVmaze. thong_ke ghi them so ma da sua
+            (khoa ma_imdb_da_sua).
+
+        Ngoai le:
+            LoiGhepBang: khoa o bang ben phai bi trung nen phep ghep se nhan doi dong.
+            LoiNguon, ThieuCotError: tu cac bo nap.
+        """
         tvmaze = self.bo_tvmaze.doc()
         co_ban = self.bo_co_ban.doc()
         diem = self.bo_diem.doc()
+        ma_that = set(co_ban["ma_imdb"].dropna()) | set(diem["ma_imdb"].dropna())
+        ma_da_sua, so_ma_da_sua = self._bo_so_0_thua(tvmaze["ma_imdb"], ma_that)
+        tvmaze = tvmaze.assign(ma_imdb=ma_da_sua)
         try:
             gop = (tvmaze.merge(co_ban, on="ma_imdb", how="left", validate="many_to_one")
                          .merge(diem, on="ma_imdb", how="left", validate="many_to_one"))
             if self.bo_loai_mang is not None:
                 gop = self._ghep_loai_mang(gop, self.bo_loai_mang.doc())
-        except pd.errors.MergeError as loi:   # khoa o bang ben phai bi trung -> ghep se nhan doi dong
+        except pd.errors.MergeError as loi:   # khoa ben phai bi trung -> ghep se nhan doi dong
             raise LoiGhepBang(f"Khong ghep duoc: {loi}") from loi
 
         self.thong_ke = {
             "series_tvmaze": len(tvmaze),
             "co_ma_imdb": int(tvmaze["ma_imdb"].notna().sum()),
+            "ma_imdb_da_sua": so_ma_da_sua,
             "khop_co_ban": int(gop["loai_tieu_de"].notna().sum()),
             "khop_diem": int(gop["diem_imdb"].notna().sum()),
             "dong_sau_ghep": len(gop),
@@ -215,6 +344,27 @@ class BoGhepBang:
         return gop
 
     @staticmethod
+    def _bo_so_0_thua(ma: pd.Series, ma_that: set[str]) -> tuple[pd.Series, int]:
+        """Bo mot so 0 thua o dau ma IMDb cua TVmaze.
+
+        Tham so:
+            ma: cot ma_imdb cua TVmaze (co the co o thieu).
+            ma_that: tap ma IMDb co that trong title.ratings va title.basics.
+
+        Tra ve:
+            (cot ma da sua, so ma duoc sua). Chi sua ma co dang tt0 + 7 chu so khi ma sau
+            khi bo so 0 co trong ma_that; ma khac va o thieu giu nguyen.
+
+        Ngoai le:
+            Khong co.
+        """
+        chuoi = ma.fillna("").astype(str)
+        nghi = chuoi.str.fullmatch(MAU_MA_THUA_SO_0)
+        da_sua = "tt" + chuoi.str[3:]
+        sua = nghi & da_sua.isin(ma_that)
+        return ma.mask(sua, da_sua), int(sua.sum())
+
+    @staticmethod
     def _ghep_loai_mang(gop: pd.DataFrame, bang_tra: pd.DataFrame) -> pd.DataFrame:
         """Ghep loai mang theo ten mang viet thuong, roi bo cot khoa tam."""
         gop = gop.assign(_khoa_mang=gop["ten_mang"].str.strip().str.lower())
@@ -224,36 +374,22 @@ class BoGhepBang:
         return gop.drop(columns=["_khoa_mang"])
 
     def __len__(self) -> int:
+        """Tra ve so dong cua bang da ghep (0 khi chua goi ghep())."""
         return 0 if self._bang is None else len(self._bang)
 
     def __repr__(self) -> str:
+        """Tra ve chuoi mo ta ba bo nap chinh."""
         return f"BoGhepBang({self.bo_tvmaze!r}, {self.bo_co_ban!r}, {self.bo_diem!r})"
-
-    @staticmethod
-    def _bo_so_0_thua(ma: pd.Series, ma_that: set[str]) -> tuple[pd.Series, int]:
-        """Bo mot so 0 thua o dau ma IMDb cua TVmaze.
-
-        Tham so:
-            ma: cot ma_imdb cua TVmaze.
-            ma_that: tap ma IMDb co that trong title.ratings va title.basics.
-
-        Tra ve:
-            Cot ma da sua, va so ma duoc sua. Chi sua ma co dang tt0 + 7 chu so
-            khi ma sau khi bo so 0 co trong ma_that.
-        """
-        nghi = ma.fillna("").str.fullmatch(r"tt0\d{7}").astype(bool)
-        da_sua = "tt" + ma.str[3:]
-        sua = nghi & da_sua.isin(ma_that)
-        return ma.mask(sua, da_sua), int(sua.sum())
 
 
 # ------------------------------------------------------------------ ham cong khai
 def _chon_bo_nap(duong_dan: Path) -> BoNapDuLieu:
-    """Nhan dien loai nguon tu duong dan (thu muc/tep/ten/tieu de cot) va tao bo nap tuong ung."""
+    """Nhan dien loai nguon tu duong dan (thu muc/tep/ten/tieu de cot), tao bo nap tuong ung."""
     if duong_dan.is_dir():
         if any(duong_dan.glob("shows_page_*.json")):
             return BoNapTvmaze(duong_dan)
-        raise LoiNguon(f"Thu muc khong co tep shows_page_*.json nen khong nhan dien duoc: {duong_dan}")
+        raise LoiNguon("Thu muc khong co tep shows_page_*.json nen khong nhan dien duoc: "
+                       f"{duong_dan}")
     ten = duong_dan.name.lower()
     if ten.endswith(".json"):
         return BoNapTvmaze(duong_dan)
@@ -261,7 +397,8 @@ def _chon_bo_nap(duong_dan: Path) -> BoNapDuLieu:
         return BoNapLoaiMang(duong_dan)
     if ten.endswith((".tsv", ".tsv.gz")):
         try:
-            cac_cot = list(pd.read_csv(duong_dan, sep="\t", nrows=0, quoting=csv.QUOTE_NONE).columns)
+            cac_cot = list(pd.read_csv(duong_dan, sep="\t", nrows=0,
+                                       quoting=csv.QUOTE_NONE).columns)
         except pd.errors.EmptyDataError as loi:
             raise ThieuCotError(f"{duong_dan}: tep rong, khong co dong tieu de") from loi
         if "titleType" in cac_cot:
@@ -269,19 +406,21 @@ def _chon_bo_nap(duong_dan: Path) -> BoNapDuLieu:
         if "averageRating" in cac_cot:
             return BoNapDiemImdb(duong_dan)
         raise LoiNguon(f"{duong_dan}: tep TSV khong phai title.basics hay title.ratings")
-    raise LoiNguon(f"{duong_dan}: khong nhan dien duoc dinh dang (can thu muc JSON, .json, .csv, .tsv, .tsv.gz)")
+    raise LoiNguon(f"{duong_dan}: khong nhan dien duoc dinh dang "
+                   "(can thu muc JSON, .json, .csv, .tsv, .tsv.gz)")
 
 
-def nap_du_lieu(duong_dan) -> pd.DataFrame:
+def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame:
     """Nap mot nguon du lieu thanh bang, tu nhan dien loai nguon. Khong ghi tep.
 
-    Args:
-        duong_dan: thu muc cac trang shows_page_*.json, hoac mot tep .json / .csv / .tsv / .tsv.gz.
+    Tham so:
+        duong_dan: thu muc cac trang shows_page_*.json, hoac mot tep .json / .csv / .tsv /
+            .tsv.gz.
 
-    Returns:
+    Tra ve:
         DataFrame voi ten cot chuan cua nguon do.
 
-    Raises:
+    Ngoai le:
         LoiNguon: duong dan khong ton tai hoac khong nhan dien duoc loai nguon.
         ThieuCotError: nguon thieu cot bat buoc hoac rong.
     """

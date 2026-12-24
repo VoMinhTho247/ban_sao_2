@@ -666,7 +666,7 @@ class BuocXuLyThieu(BuocLamSach):
             gia_tri_ngam: cac chuoi duoc coi la thieu (vi du "\\N", "").
             chuan_hoa_thieu_moi_cot: True thi doi cac chuoi thieu ngam o moi cot ngoai
                 cot_bat_buoc thanh NaN va dem chung vao thong ke gia_tri_thieu.
-        
+
         Tra ve:
             None.
 
