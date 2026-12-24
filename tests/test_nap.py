@@ -4,25 +4,24 @@ Du lieu mau nam trong tests/du_lieu_mau/, so lieu mong doi duoc tinh tay tu cac 
   - TVmaze: 6 show (5 o trang 0, 1 o trang 1); co ma IMDb: 4 (Alpha, Beta, Gamma, Epsilon).
   - title.basics: 6 dong, giu lai 3 (tt1 tvSeries, tt2 tvMiniSeries, tt5 tvSeries), loai 3.
   - title.ratings: 4 dong (tt1, tt2, tt3, tt5).
-  - Khop co_ban: Alpha, Beta (Gamma la movie, Epsilon khong co) = 2. Khop diem: Alpha, Beta, Gamma = 3.
+  - Khop co_ban: Alpha, Beta (Gamma la movie, Epsilon khong co) = 2.
+  - Khop diem: Alpha, Beta, Gamma = 3.
   - Khop loai mang: ABC (Alpha, Zeta), STARZ~Starz (Beta), NBC (Delta) = 4.
 """
 import gzip
+import json
 import shutil
-import sys
 from pathlib import Path
 
 import pandas as pd
 import pytest
 import yaml
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-
-from khung_gio_tv.cau_hinh import CauHinh  # noqa: E402
-from khung_gio_tv.lop_co_so import (KetQuaGiaiDoan, LoiCauHinh, LoiDuLieu,  # noqa: E402
-                                    LoiGhepBang, LoiNguon, ThieuCotError)
-from khung_gio_tv.nap import (BoGhepBang, BoNapCoBanImdb, BoNapDiemImdb,  # noqa: E402
-                              BoNapDuLieu, BoNapLoaiMang, BoNapTvmaze, nap_du_lieu)
+from khung_gio_tv.cau_hinh import CauHinh
+from khung_gio_tv.lop_co_so import (KetQuaGiaiDoan, LoiCauHinh, LoiDuLieu, LoiGhepBang, LoiNguon,
+                                    ThieuCotError)
+from khung_gio_tv.nap import (BoGhepBang, BoNapCoBanImdb, BoNapDiemImdb, BoNapDuLieu,
+                              BoNapLoaiMang, BoNapTvmaze, nap_du_lieu)
 
 MAU = Path(__file__).resolve().parent / "du_lieu_mau"
 TVMAZE = MAU / "tvmaze_mau"
@@ -127,8 +126,8 @@ def test_ghep_bang_thong_ke_tinh_tay():
     bo_ghep = _tao_bo_ghep(BoNapLoaiMang(LOAI_MANG))
     bang = bo_ghep.ghep()
     assert bo_ghep.thong_ke == {
-        "series_tvmaze": 6, "co_ma_imdb": 4, "khop_co_ban": 2, "khop_diem": 3,
-        "dong_sau_ghep": 6, "khop_loai_mang": 4, "ma_imdb_da_sua": 0}
+        "series_tvmaze": 6, "co_ma_imdb": 4, "ma_imdb_da_sua": 0, "khop_co_ban": 2,
+        "khop_diem": 3, "dong_sau_ghep": 6, "khop_loai_mang": 4}
     assert len(bang) == len(bo_ghep) == 6      # ghep trai: khong mat va khong nhan doi dong
 
 
@@ -146,6 +145,78 @@ def test_ghep_bang_khoa_trung_o_bang_phai(tmp_path):
     bo_ghep = BoGhepBang(BoNapTvmaze(TVMAZE), BoNapCoBanImdb(CO_BAN), BoNapDiemImdb(tep))
     with pytest.raises(LoiGhepBang):
         bo_ghep.ghep()
+
+
+# ---------------------------------------------------------------- giao dien cong khai (muc 5.2)
+def test_goi_xuat_dung_sau_ham():
+    import khung_gio_tv
+    assert khung_gio_tv.__all__ == ["nap_du_lieu", "lam_sach", "thong_ke_lam_sach",
+                                    "tong_hop", "tra_loi_cau_hoi", "ve_bieu_do"]
+    assert all(callable(getattr(khung_gio_tv, ten)) for ten in khung_gio_tv.__all__)
+
+
+def test_goi_nhap_khong_doi_backend_matplotlib():
+    import matplotlib
+    truoc = matplotlib.get_backend()
+    import khung_gio_tv  # noqa: F401
+    assert matplotlib.get_backend() == truoc
+
+
+# ---------------------------------------------------------------- BoGhepBang: ma thua so 0
+def test_bo_so_0_thua_sua_khi_khop():
+    ma = pd.Series(["tt04168082", "tt1234567"])
+    da_sua, so_ma = BoGhepBang._bo_so_0_thua(ma, {"tt4168082", "tt1234567"})
+    assert da_sua.tolist() == ["tt4168082", "tt1234567"]
+    assert so_ma == 1
+
+
+def test_bo_so_0_thua_khong_sua_khi_khong_khop():
+    # tt09999999 bo so 0 van khong co trong IMDb; tt0123456 la ma that (7 chu so) nen khong dung
+    ma = pd.Series(["tt09999999", "tt0123456"])
+    da_sua, so_ma = BoGhepBang._bo_so_0_thua(ma, {"tt4168082", "tt123456"})
+    assert da_sua.tolist() == ["tt09999999", "tt0123456"]
+    assert so_ma == 0
+
+
+def test_bo_so_0_thua_o_thieu_giu_nguyen():
+    ma = pd.Series(["tt04168082", None, float("nan")], dtype=object)
+    da_sua, so_ma = BoGhepBang._bo_so_0_thua(ma, {"tt4168082"})
+    assert da_sua.iloc[0] == "tt4168082"
+    assert da_sua.iloc[1:].isna().all()
+    assert so_ma == 1
+
+
+def test_bo_so_0_thua_cot_toan_gia_tri_thieu():
+    ma = pd.Series([float("nan"), float("nan")])
+    da_sua, so_ma = BoGhepBang._bo_so_0_thua(ma, {"tt4168082"})
+    assert da_sua.isna().all()
+    assert so_ma == 0
+
+
+def test_ghep_bang_sua_ma_thua_so_0(tmp_path):
+    thu_muc = tmp_path / "tvmaze"
+    thu_muc.mkdir()
+    cac_show = [
+        {"id": 1, "name": "Fake Off", "externals": {"imdb": "tt04168082"},
+         "schedule": {"time": "21:00", "days": ["Monday"]}},
+        {"id": 2, "name": "Khong ma", "externals": {"imdb": None},
+         "schedule": {"time": "", "days": []}},
+    ]
+    (thu_muc / "shows_page_0.json").write_text(json.dumps(cac_show), encoding="utf-8")
+    co_ban = tmp_path / "title.basics.tsv"
+    co_ban.write_text("tconst\ttitleType\tprimaryTitle\tstartYear\tendYear\t"
+                      "runtimeMinutes\tgenres\n"
+                      "tt4168082\ttvSeries\tFake Off\t2014\t\\N\t42\tReality-TV\n",
+                      encoding="utf-8")
+    diem = tmp_path / "title.ratings.tsv"
+    diem.write_text("tconst\taverageRating\tnumVotes\ntt4168082\t6.5\t120\n",
+                    encoding="utf-8")
+    bo_ghep = BoGhepBang(BoNapTvmaze(thu_muc), BoNapCoBanImdb(co_ban), BoNapDiemImdb(diem))
+    bang = bo_ghep.ghep()
+    assert bang.loc[bang["ma_tvmaze"] == 1, "ma_imdb"].iloc[0] == "tt4168082"
+    assert bang.loc[bang["ma_tvmaze"] == 1, "diem_imdb"].iloc[0] == 6.5
+    assert bo_ghep.thong_ke["ma_imdb_da_sua"] == 1
+    assert bo_ghep.thong_ke["khop_diem"] == 1 and len(bang) == 2
 
 
 # ---------------------------------------------------------------- lop co so
@@ -224,8 +295,10 @@ def test_cau_hinh_mac_dinh_va_muc():
         cau_hinh.muc("khong_co")
 
 
-@pytest.mark.parametrize("khoa, gia_tri", [("do_rong_nhom_gio", 0), ("do_rong_nhom_gio", 25),
-                                          ("so_show_toi_thieu", 0), ("nguong_nhom_nho", "5")])
+@pytest.mark.parametrize("khoa, gia_tri", [
+    ("do_rong_nhom_gio", 0), ("do_rong_nhom_gio", 25), ("so_show_toi_thieu", 0),
+    ("nguong_nhom_nho", "5"), ("so_mang_bo_thu", 0), ("cot_ten_mang", ""),
+    ("nguong_vuot_troi_tho", -0.1)])
 def test_cau_hinh_phan_tich_sai_gia_tri(tmp_path, khoa, gia_tri):
     du_lieu = yaml.safe_load(CAU_HINH_YAML.read_text(encoding="utf-8"))
     du_lieu["phan_tich"][khoa] = gia_tri
@@ -241,4 +314,23 @@ def test_cau_hinh_thieu_khoa_phan_tich(tmp_path):
     tep = tmp_path / "hong.yaml"
     tep.write_text(yaml.safe_dump(du_lieu), encoding="utf-8")
     with pytest.raises(LoiCauHinh, match="so_show_toi_thieu"):
+        CauHinh.tu_tep(tep)
+
+
+def test_cau_hinh_nguong_vuot_troi_theo_chi_so():
+    """Nguong dang tu dien duoc doc nguyen ven va di vao cau_hinh_phan_tich."""
+    tham_so = CauHinh.tu_tep(CAU_HINH_YAML).cau_hinh_phan_tich
+    assert set(tham_so["nguong_vuot_troi_tho"]) == {"diem_imdb", "log_so_phieu"}
+    assert {"cac_nguong_mau_thu", "cot_ten_mang", "so_mang_bo_thu"} <= set(tham_so)
+
+
+@pytest.mark.parametrize("nguong", [{"diem_imdb": 0.2}, {"diem_imdb": -1, "log_so_phieu": 0.2},
+                                    {"diem_imdb": "0.2", "log_so_phieu": 0.2}])
+def test_cau_hinh_nguong_vuot_troi_sai(tmp_path, nguong):
+    """Thieu mot chi so, nguong am hoac nguong la chuoi deu bi tu choi."""
+    du_lieu = yaml.safe_load(CAU_HINH_YAML.read_text(encoding="utf-8"))
+    du_lieu["phan_tich"]["nguong_vuot_troi_tho"] = nguong
+    tep = tmp_path / "sai.yaml"
+    tep.write_text(yaml.safe_dump(du_lieu), encoding="utf-8")
+    with pytest.raises(LoiCauHinh, match="nguong_vuot_troi_tho"):
         CauHinh.tu_tep(tep)
