@@ -1,0 +1,19 @@
+{
+  "mo_ta": "Bang 4 dong cho kiem thu bat bien cua thong_ke_lam_sach; dap so tinh tay.",
+  "cau_hinh_lam_sach": {
+    "gia_tri_thieu_ngam": [""],
+    "ep_kieu": {"cot_so_nguyen": ["nam"]},
+    "chuan_hoa_danh_muc": {"cot_danh_muc": ["mang"], "gop_bien_the": true},
+    "bo_trung": {"khoa_dinh_danh": ["ma"]},
+    "xu_ly_thieu": {"cot_bat_buoc": ["ten"], "cach_xu_ly": "loai_bo"}
+  },
+  "bang": {
+    "ma": [1, 1, 2, 3],
+    "ten": ["A", "A", "B", ""],
+    "mang": ["HBO", "HBO", "hbo", "HBO"],
+    "the_loai": [["X"], ["X"], ["X"], ["X"]],
+    "nam": [2010, 2010, "abc", 2011],
+    "diem": ["1", "1", "1", "1"]
+  },
+  "dap_so": {"gia_tri_thieu": 1, "ban_ghi_trung": 1, "kieu_sai": 1, "danh_muc_chuan_hoa": 1}
+}

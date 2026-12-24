@@ -1,11 +1,12 @@
-"""Goi khung_gio_tv: phan tich khung gio truyen hinh an khach.
+"""Goi khung_gio_tv: phan tich khung ngay-gio phat song an khach cua series scripted My.
 
-Xuat sau ham cong khai (de bai muc 5.2). Moi thanh vien them dong import cua minh khi viet xong:
-    TV2: from .lam_sach import lam_sach, thong_ke_lam_sach
-    TV3: from .phan_tich import tong_hop, tra_loi_cau_hoi
-         from .bieu_do import ve_bieu_do
-va them ten ham vao __all__.
+Xuat dung sau ham cong khai theo de bai muc 5.2. Moi ham la lop vo mong: tao doi tuong cua lop
+tuong ung roi goi phuong thuc.
 """
 from .nap import nap_du_lieu
+from .lam_sach import lam_sach, thong_ke_lam_sach
+from .phan_tich import tong_hop, tra_loi_cau_hoi
+from .bieu_do import ve_bieu_do
 
-__all__ = ["nap_du_lieu"]
+__all__ = ["nap_du_lieu", "lam_sach", "thong_ke_lam_sach",
+           "tong_hop", "tra_loi_cau_hoi", "ve_bieu_do"]
