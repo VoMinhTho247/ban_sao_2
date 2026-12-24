@@ -1,0 +1,16 @@
+﻿diem_imdb {'nam_chia': 2012, 'so_khung_chung': 19, 'tuong_quan_hang': 0.3463739275321052, 'so_khung_top3_trung': 1}
+log_so_phieu {'nam_chia': 2012, 'so_khung_chung': 19, 'tuong_quan_hang': 0.5906099734868667, 'so_khung_top3_trung': 1}
+2000-2012
+     thu  nhom_gio  so_series  trung_vi_khung  vuot_troi_dieu_chinh
+  Sunday        22         51          9.5095                0.7605
+  Sunday        21         68          9.2614                0.2453
+  Monday        21         67          8.6563                0.5263
+Thursday        22         32          8.4325                0.4582
+  Monday        20         45          8.2430               -0.0234
+2013-2025
+      thu  nhom_gio  so_series  trung_vi_khung  vuot_troi_dieu_chinh
+   Sunday        22         85          9.2429                0.3139
+   Sunday        21        109          9.1704                0.3301
+   Sunday        20         38          8.7152               -0.1824
+Wednesday        22         92          8.6914                0.1758
+   Monday        22         65          8.5574               -0.0672
