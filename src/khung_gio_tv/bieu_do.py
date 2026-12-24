@@ -268,8 +268,10 @@ class BieuDoThoVaDieuChinh(BieuDo):
         truc.invert_yaxis()
         truc.set_xlabel("Vượt trội so với mốc chung (điểm IMDb)")
         truc.set_ylabel("Khung phát sóng")
-        truc.set_title(f"{top['ten'].iloc[0]} có điểm trung vị cao nhất; "
-                       "chấm thoi là phần vượt trội còn lại sau điều chỉnh")
+        # Nhieu khung co the dong hang dau, nen tieu de phai neu du cac khung do
+        dong_dau = np.isclose(top["vuot_troi_tho"], top["vuot_troi_tho"].iloc[0])
+        truc.set_title(f"{' và '.join(top.loc[dong_dau, 'ten'])} có điểm trung vị cao nhất\n"
+                       "Chấm thoi là phần vượt trội còn lại sau điều chỉnh")
         truc.legend(loc="upper left", bbox_to_anchor=(1.01, 1))
         return hinh
 
