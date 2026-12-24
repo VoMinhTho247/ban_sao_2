@@ -128,7 +128,7 @@ def test_ghep_bang_thong_ke_tinh_tay():
     bang = bo_ghep.ghep()
     assert bo_ghep.thong_ke == {
         "series_tvmaze": 6, "co_ma_imdb": 4, "khop_co_ban": 2, "khop_diem": 3,
-        "dong_sau_ghep": 6, "khop_loai_mang": 4}
+        "dong_sau_ghep": 6, "khop_loai_mang": 4, "ma_imdb_da_sua": 0}
     assert len(bang) == len(bo_ghep) == 6      # ghep trai: khong mat va khong nhan doi dong
 
 
