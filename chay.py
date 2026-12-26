@@ -59,7 +59,8 @@ class DieuPhoi:
     def __init__(self, cau_hinh: CauHinh):
         self.cau_hinh = cau_hinh
         self.nhat_ky = logging.getLogger("chay")
-        self.bang: pd.DataFrame | None = None   # bang dang xu ly (giu trong bo nho giua cac giai doan)
+        # bang dang xu ly (giu trong bo nho giua cac giai doan)
+        self.bang: pd.DataFrame | None = None
         self.bat_dau = time.perf_counter()
         self.tom_tat = self._doc_tom_tat_cu()
 
