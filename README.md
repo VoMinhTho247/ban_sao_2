@@ -1,9 +1,6 @@
-# nhom11_khung_gio_an_khach
 # Phân tích khung ngày–giờ phát sóng ăn khách nhất của series scripted trên truyền hình Mỹ, giai đoạn 2000–2025, qua điểm và số phiếu bầu IMDb
 
 Đồ án cuối kỳ môn MTH10605 (Python cho Khoa học Dữ liệu), nhóm 11.
-
-<!-- NHÓM KIỂM LẠI: tên kho, lớp, họ tên thành viên nếu muốn ghi thêm ở đây. -->
 
 ## Cau hoi phan tich
 
@@ -29,7 +26,7 @@ Cách trả lời:
 
 Hai bảng IMDb ghép trái vào bảng TVmaze theo ma_imdb, bảng loại mạng ghép theo tên mạng. Trước khi ghép, mã IMDb của TVmaze có một số 0 thừa ở đầu (dạng `tt0` + 7 chữ số, ví dụ `tt04168082`) được sửa thành mã thật (`tt4168082`), nhưng chỉ khi mã sau khi sửa có trong IMDb (lần khảo sát thấy 43 mã như vậy, cả 43 đều khớp).
 
-<!-- NHÓM KIỂM LẠI: ngày tải dữ liệu, số trang TVmaze, kích thước từng tệp. =. -->
+Dữ liệu thô đã có sẵn trong `data/raw/` (tải ngày 14/12/2026, TVmaze 385 trang). Riêng `title.basics.tsv.gz` là bản đã lọc giữ tvSeries và tvMiniSeries; cách lọc và mã băm ở `data/raw/CACH_LAY_DU_LIEU.md`.
 
 ## Cach chay
 
@@ -43,7 +40,7 @@ pip install -r requirements.txt
 
 `requirements.txt` sinh bằng `pip freeze > requirements.txt` trong môi trường ảo này, sau khi cài `pandas numpy matplotlib pyyaml pytest`. Chương trình không cần mạng khi chạy.
 
-Dữ liệu thô nhóm đã dùng có sẵn trong `data/raw/` của kho (tải ngày <điền>), cùng bảng tra `data/external/loai_mang.csv`, nên có thể chạy ngay các lệnh ở trên mà không cần tải gì thêm. Chỉ khi muốn tải bản mới thì chạy các lệnh dưới trong terminal macOS/Linux hoặc Git Bash trên Windows. IMDb và TVmaze cập nhật liên tục, nên bản mới sẽ cho số hơi khác so với báo cáo:
+Dữ liệu thô nhóm đã dùng có sẵn trong `data/raw/` của kho, cùng bảng tra `data/external/loai_mang.csv`, nên không cần tải gì thêm. Chỉ khi muốn tải bản mới thì chạy các lệnh dưới trong terminal macOS/Linux hoặc Git Bash trên Windows. IMDb và TVmaze cập nhật liên tục, nên bản mới hơi khác so với báo cáo:
 
 ```bash
 mkdir -p data/raw/tvmaze
@@ -60,16 +57,14 @@ while True:
     try:
         du_lieu = urllib.request.urlopen(f"https://api.tvmaze.com/shows?page={n}").read()
     except urllib.error.HTTPError as loi:
-        if loi.code == 404:   # het trang
+        if loi.code == 404:   
             break
         raise
     Path(f"data/raw/tvmaze/shows_page_{n}.json").write_bytes(du_lieu)
     n += 1
-    time.sleep(0.6)           # TVmaze gioi han khoang 20 yeu cau moi 10 giay
+    time.sleep(0.6)           
 EOF
 ```
-
-<!-- NHÓM KIỂM LẠI: nếu nhóm đã có script tải TVmaze riêng thì thay khối lệnh trên bằng lệnh đó. -->
 
 Chạy kiểm thử và toàn bộ chương trình:
 
@@ -78,9 +73,7 @@ python -m pytest -q
 python chay.py --giai-doan tat-ca --cau-hinh cau_hinh.yaml
 ```
 
-Chạy từng giai đoạn: `python chay.py --giai-doan nap`, `lam-sach`, `phan-tich`, `bieu-do`. Kết quả nằm trong `ket_qua/bang/` (CSV), `ket_qua/hinh/` (PNG), `ket_qua/tom_tat.json` và `ket_qua/nhat_ky.log`. Chạy `tat-ca` mất khoảng <điền> giây trên máy nhóm.
-
-<!-- NHÓM KIỂM LẠI: tên tham số và giá trị --giai-doan cho khớp chay.py. -->
+Chạy từng giai đoạn: `python chay.py --giai-doan nap`, `lam-sach`, `phan-tich`, `bieu-do`. Kết quả nằm trong `ket_qua/bang/` (CSV), `ket_qua/hinh/` (PNG), `ket_qua/tom_tat.json` và `ket_qua/nhat_ky.log`. Chạy `tat-ca` mất khoảng 49,5 giây trên máy nhóm.
 
 ## Cau truc thu muc
 
@@ -93,8 +86,7 @@ nhom11_khung_gio_an_khach/
 |-- chay.py                       # diem vao duy nhat
 |-- .gitignore
 |-- data/
-|   |-- raw/                      # tvmaze/shows_page_*.json, title.basics.tsv.gz, title.ratings.tsv.gz
-|   |                             
+|   |-- raw/                      # tvmaze/shows_page_*.json, title.basics.tsv.gz, title.ratings.tsv.gz                          
 |   |-- external/                 # loai_mang.csv
 |   |-- interim/
 |   `-- processed/
@@ -128,8 +120,6 @@ nhom11_khung_gio_an_khach/
     |-- SLIDE.pdf
     `-- tu_dien_du_lieu.md
 ```
-
-<!-- NHÓM KIỂM LẠI: tên thư mục gốc của kho. -->
 
 ## Danh sach lop
 
@@ -187,23 +177,19 @@ nhom11_khung_gio_an_khach/
 
 ## Ket qua chinh
 
-> Số dưới đây là của lần chạy ngày 22/12/2026, trước khi áp các sửa trong bản hoàn chỉnh (gồm sửa mã IMDb thừa số 0). Sau khi chạy lại `python chay.py --giai-doan tat-ca`, nhóm cần thay bằng số trong `ket_qua/tom_tat.json` để hai nơi trùng nhau.
-
 - **Phạm vi:** 91.616 show TVmaze → 1.885 series scripted của mạng Mỹ, công chiếu 2000–2025, có điểm IMDb từ 100 phiếu, có lịch phát và loại mạng.
-- **Mốc chung:** điểm trung vị 7,1; số phiếu trung vị 4.889.
+- **Mốc chung:** điểm trung vị 7,1; số phiếu trung vị 4.885.
 - **Khung dẫn đầu:** Chủ nhật 21h (177 series) và Chủ nhật 22h (136 series), cùng điểm trung vị 7,4. Số phiếu trung vị cao nhất ở Chủ nhật 22h: 10.878 phiếu, gấp 2,2 lần mốc chung.
 - **Sau khi so cùng thể loại và loại mạng:**
   - Chủ nhật 21h: vượt trội điểm còn +0,15 trên +0,30 (50%); số phiếu từ gấp 2,1 lần còn gấp 1,4 lần (47% trên thang log).
   - Chủ nhật 22h: vượt trội điểm còn +0,10 trên +0,30 (33%); số phiếu từ gấp 2,2 lần còn gấp 1,6 lần (58% trên thang log).
-- **Phân rã:** 65% (21h) và 53% (22h) chênh lệch điểm trung bình đến từ cơ cấu loại mạng; cáp trả phí có điểm trung vị 7,55 và 13.000 phiếu, cao hơn hẳn hai loại còn lại.
-- **Độ ổn định:** chia ở năm 2012, tương quan hạng giữa hai giai đoạn là 0,36; chỉ 1 trong 3 khung đứng đầu trùng nhau.
+- **Phân rã:** 65% (21h) và 53% (22h) chênh lệch điểm trung bình đến từ cơ cấu loại mạng; cáp trả phí có điểm trung vị 7,55 và 13.017 phiếu, cao hơn hẳn hai loại còn lại.
+- **Độ ổn định:** chia ở năm 2012, tương quan hạng giữa hai giai đoạn là 0,35; chỉ 1 trong 3 khung đứng đầu trùng nhau.
 
 **Kết luận:** tối Chủ nhật ăn khách thật, nhưng khoảng một nửa lợi thế đến từ việc các mạng cáp trả phí xếp series mạnh vào đó, và thứ hạng khung giờ không ổn định giữa hai giai đoạn 2000–2012 và 2013–2025.
 
 ## Moi truong
 
-<!--  ghi hệ điều hành của máy đã chạy thử `python chay.py --giai-doan tat-ca`. -->
-
 - Python: `Python 3.14.7`
-- Hệ điều hành: `<điền, ví dụ Windows 11 23H2 / macOS 15 / Ubuntu 24.04>`
-- Thư viện: theo `requirements.txt` (đã ghim phiên bản).
+- Hệ điều hành: `Windows 11 Home 21H2 (build 22000.318)`
+- Thư viện: theo `requirements.txt`
