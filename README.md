@@ -1,4 +1,3 @@
-# nhom11_khung_gio_an_khach
 # Phân tích khung ngày–giờ phát sóng ăn khách nhất của series scripted trên truyền hình Mỹ, giai đoạn 2000–2025, qua điểm và số phiếu bầu IMDb
 
 Đồ án cuối kỳ môn MTH10605 (Python cho Khoa học Dữ liệu), nhóm 11.
@@ -41,7 +40,7 @@ pip install -r requirements.txt
 
 `requirements.txt` sinh bằng `pip freeze > requirements.txt` trong môi trường ảo này, sau khi cài `pandas numpy matplotlib pyyaml pytest`. Chương trình không cần mạng khi chạy.
 
-Dữ liệu thô nhóm đã dùng có sẵn trong `data/raw/` của kho (tải ngày <điền>), cùng bảng tra `data/external/loai_mang.csv`, nên có thể chạy ngay các lệnh ở trên mà không cần tải gì thêm. Chỉ khi muốn tải bản mới thì chạy các lệnh dưới trong terminal macOS/Linux hoặc Git Bash trên Windows. IMDb và TVmaze cập nhật liên tục, nên bản mới sẽ cho số hơi khác so với báo cáo:
+Dữ liệu thô nhóm đã dùng có sẵn trong `data/raw/` của kho, cùng bảng tra `data/external/loai_mang.csv`, nên không cần tải gì thêm. Chỉ khi muốn tải bản mới thì chạy các lệnh dưới trong terminal macOS/Linux hoặc Git Bash trên Windows. IMDb và TVmaze cập nhật liên tục, nên bản mới hơi khác so với báo cáo:
 
 ```bash
 mkdir -p data/raw/tvmaze
@@ -87,8 +86,7 @@ nhom11_khung_gio_an_khach/
 |-- chay.py                       # diem vao duy nhat
 |-- .gitignore
 |-- data/
-|   |-- raw/                      # tvmaze/shows_page_*.json, title.basics.tsv.gz, title.ratings.tsv.gz
-|   |                             
+|   |-- raw/                      # tvmaze/shows_page_*.json, title.basics.tsv.gz, title.ratings.tsv.gz                          
 |   |-- external/                 # loai_mang.csv
 |   |-- interim/
 |   `-- processed/
