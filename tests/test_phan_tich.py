@@ -141,6 +141,23 @@ def test_tra_loi_cau_hoi_chon_dung_khung_cao_nhat():
     assert ket_qua["moc_chung_diem"] == pytest.approx(8.0)
 
 
+@pytest.mark.parametrize("phieu_chu_nhat, phieu_thu_hai, khung_phieu, cung_khung", [
+    (1000, 5000, "Monday 20h-21h", False),
+    (5000, 1000, "Sunday 22h-23h", True),
+])
+def test_tra_loi_cau_hoi_diem_va_so_phieu_dan_dau(phieu_chu_nhat, phieu_thu_hai,
+                                                  khung_phieu, cung_khung):
+    """Chu nhat 22h luon dan dau ve diem; khung dan dau ve so phieu doi theo du lieu."""
+    df = _bang_mau_hai_khung_chenh_lech()
+    df["so_phieu"] = [phieu_chu_nhat] * 15 + [phieu_thu_hai] * 15
+    ket_qua = tra_loi_cau_hoi(df)
+    assert ket_qua["khung_diem_cao_nhat"] == "Sunday 22h-23h"
+    assert ket_qua["khung_so_phieu_cao_nhat"] == khung_phieu
+    assert ket_qua["trung_vi_so_phieu_khung_cao_nhat"] == pytest.approx(5000)
+    assert ket_qua["so_series_khung_so_phieu_cao_nhat"] == 15
+    assert ket_qua["cung_mot_khung_dan_dau"] is cung_khung
+
+
 def test_tra_loi_cau_hoi_khong_sua_bang_dau_vao():
     df = _tao_bang_mau()
     truoc = df.copy(deep=True)
