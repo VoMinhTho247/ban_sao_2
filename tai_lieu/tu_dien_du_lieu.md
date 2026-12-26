@@ -99,7 +99,8 @@ Theo `BuocEpKieu` và mục `lam_sach.ep_kieu` trong `cau_hinh.yaml`:
 ## 4. Dữ liệu kiểm thử mẫu và số liệu phễu
 
 - **Bảng sạch mẫu:** một bảng nhỏ (khoảng 20–50 dòng, dưới 100 KB) đặt trong `tests/du_lieu_mau/`, dùng cho test thay vì đọc thư mục `data/`.
-- **Phễu phạm vi phân tích:** mỗi bước đếm số series (mỗi series một lần) còn lại sau khi áp dụng liên tiếp các điều kiện sau:
+
+- **Phễu phạm vi phân tích:** mỗi bước đếm số series (mỗi series một lần) còn lại sau khi áp dụng liên tiếp các điều kiện dưới đây. Thứ tự và tên bước khớp `BoLocPhamVi.loc`; số series lấy từ lần chạy cuối, trong `ket_qua/bang/loc_pham_vi.csv`.
 
 | Bước | Tên trong `loc_pham_vi` | Điều kiện | Số series còn lại |
 |---|---|---|---|
@@ -107,12 +108,12 @@ Theo `BuocEpKieu` và mục `lam_sach.ep_kieu` trong `cau_hinh.yaml`:
 | 2 | `mang_dung_quoc_gia` | `quoc_gia_mang` là `United States` | 18.495 |
 | 3 | `dung_loai_show` | `loai_show` là `Scripted` | 5.387 |
 | 4 | `trong_pham_vi_nam` | Năm của `ngay_cong_chieu` trong 2000–2025 | 2.522 |
-| 5 | `co_diem_imdb` | Có `diem_imdb` | 2.276 |
-| 6 | `du_so_phieu` | `so_phieu` từ `nguong_so_phieu` (100) trở lên | 2.150 |
-| 7 | `co_lich_phat` | `gio_phat` đúng `HH:MM` và `cac_ngay_phat` có ít nhất một ngày | 1.883 |
-| 8 | `co_loai_mang` | Có `loai_mang` | 1.883 |
+| 5 | `co_diem_imdb` | Có `diem_imdb` | 2.279 |
+| 6 | `du_so_phieu` | `so_phieu` từ `nguong_so_phieu` (100) trở lên | 2.153 |
+| 7 | `co_lich_phat` | `gio_phat` đúng `HH:MM` và `cac_ngay_phat` có ít nhất một ngày | 1.885 |
+| 8 | `co_loai_mang` | Có `loai_mang` | 1.885 |
 
-  Số liệu từng bước tính bằng `groupby`/mặt nạ logic trên bảng sạch; số dòng trước và sau làm sạch được ghi trong `ket_qua/tom_tat.json` (`so_dong_tho`, `so_dong_sach`).
+Mỗi bước giữ lại những series thoả thêm một điều kiện, tính trên kết quả của bước trước, rồi đếm số series còn lại. Số dòng của bảng thô và bảng sạch (trước khi lọc) được ghi trong `ket_qua/tom_tat.json`, ở hai khoá `so_dong_tho` và `so_dong_sach`.
 
 ## 5. Cột phát sinh ở bước phân tích
 
