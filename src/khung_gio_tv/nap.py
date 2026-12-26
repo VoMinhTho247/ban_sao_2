@@ -89,7 +89,17 @@ class BoNapDuLieu(ABC):
         return bang.reindex(columns=list(self.bang_ten_cot)).rename(columns=self.bang_ten_cot)
 
     def __repr__(self) -> str:
-        """Tra ve chuoi mo ta bo nap, vi du BoNapTvmaze('data/raw/tvmaze')."""
+        """Mo ta bo nap de ghi nhat ky.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi dang BoNapTvmaze('data/raw/tvmaze').
+
+        Ngoai le:
+            Khong co.
+        """
         return f"{type(self).__name__}({str(self.duong_dan)!r})"
 
 
@@ -358,7 +368,7 @@ class BoGhepBang:
         Ngoai le:
             Khong co.
         """
-        chuoi = ma.fillna("").astype(str)
+        chuoi = ma.astype(object).fillna("").astype(str)
         nghi = chuoi.str.fullmatch(MAU_MA_THUA_SO_0)
         da_sua = "tt" + chuoi.str[3:]
         sua = nghi & da_sua.isin(ma_that)
@@ -374,11 +384,31 @@ class BoGhepBang:
         return gop.drop(columns=["_khoa_mang"])
 
     def __len__(self) -> int:
-        """Tra ve so dong cua bang da ghep (0 khi chua goi ghep())."""
+        """Cho biet so dong cua bang da ghep.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            So dong cua bang da ghep; bang 0 khi chua goi ghep().
+
+        Ngoai le:
+            Khong co.
+        """
         return 0 if self._bang is None else len(self._bang)
 
     def __repr__(self) -> str:
-        """Tra ve chuoi mo ta ba bo nap chinh."""
+        """Mo ta bo ghep bang de ghi nhat ky.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi liet ke ba bo nap chinh cua bo ghep.
+
+        Ngoai le:
+            Khong co.
+        """
         return f"BoGhepBang({self.bo_tvmaze!r}, {self.bo_co_ban!r}, {self.bo_diem!r})"
 
 
