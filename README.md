@@ -168,8 +168,8 @@ nhom11_khung_gio_an_khach/
 | Danh sách rỗng: `cac_ngay_phat` (23,4%), `the_loai_tvmaze` (31,3%) | Giữ `[]`; thiếu thể loại TVmaze thì lấy thể loại IMDb thay | Thiếu là thông tin thật; điền một thể loại chung sẽ làm lệch mức nền theo thể loại |
 | Thiếu ở cột không dùng để phân tích (`ngay_ket_thuc`, `diem_tvmaze`, `ten_mang` của show web) | Giữ NaN | Show đang phát chưa có ngày kết thúc là bình thường; show web tự bị loại vì không có mạng Mỹ |
 | Thiếu `ma_tvmaze` hoặc `ten_tvmaze` | Loại dòng | Không định danh được show |
-| Kiểu sai: ngày, giờ và số đang lưu dạng chuỗi (7 cột) | Ép sang ngày, giờ `HH:MM`, `Int64`, số thực; ô không ép được thành thiếu | Cần năm để lọc 2000–2025, giờ nguyên để xếp khung, số để tính trung vị |
-| Danh mục chưa chuẩn hoá: 8 nhãn `ten_mang` chỉ khác hoa/thường hoặc khoảng trắng | Cắt khoảng trắng, gộp biến thể về cách viết xuất hiện nhiều nhất | Tên mạng là khoá ghép với `loai_mang.csv`; không gộp thì một mạng bị tách thành hai nhóm |
+| Kiểu sai: ngày, giờ và số đang lưu dạng chuỗi (8 cột) | Ép sang ngày, giờ `HH:MM`, `Int64`, số thực; ô không ép được thành thiếu | Cần năm để lọc 2000–2025, giờ nguyên để xếp khung, số để tính trung vị |
+| Danh mục chưa chuẩn hoá: 13 nhãn `ten_mang` chỉ khác hoa/thường hoặc khoảng trắng | Cắt khoảng trắng, gộp biến thể về cách viết xuất hiện nhiều nhất | Tên mạng là khoá ghép với `loai_mang.csv`; không gộp thì một mạng bị tách thành hai nhóm |
 | Hai nguồn viết thể loại khác nhau (`Sci-Fi` ở IMDb, `Science-Fiction` ở TVmaze) | Đổi theo từ điển trong `cau_hinh.yaml`, áp dụng cả cho chuỗi nhiều thể loại cách bằng dấu phẩy | Không gộp thì một thể loại bị đếm thành hai nhóm khi điều chỉnh |
 | Khoá ghép lệch: 43 mã IMDb của TVmaze thừa một số 0 ở đầu | Sửa trong `BoGhepBang` chỉ khi mã sau sửa có thật trong IMDb | Không đoán khoá; chỉ sửa khi có bằng chứng ghép được |
 | Bản ghi trùng | Kiểm theo `ma_tvmaze`, giữ bản đầu (dữ liệu hiện tại không có trùng thật); 28 dòng trùng tên + ngày công chiếu được giữ | Các dòng trùng tên có `ma_tvmaze` khác nhau là các show khác nhau |
